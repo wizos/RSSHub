@@ -75,7 +75,7 @@ async function handler(ctx) {
     });
 
     return {
-        title: `${profile.displayName}`,
+        title: profile.displayName?.trim() ? profile.displayName : (profile.handle || handle).replace(/\.bsky\.social$/i, ''),
         description: profile.description?.replaceAll('\n', ' '),
         link: `https://bsky.app/profile/${profile.handle}`,
         image: profile.avatar,
