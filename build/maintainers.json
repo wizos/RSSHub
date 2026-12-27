@@ -276,10 +276,6 @@
   "/69shu/article/:id": [
     "eternasuno"
   ],
-  "/6park/index/:id?/:type?/:keyword?": [
-    "nczitzk",
-    "cscnk52"
-  ],
   "/6v123/:category{.+}?": [
     "nczitzk"
   ],

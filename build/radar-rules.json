@@ -1356,20 +1356,6 @@
       }
     ]
   },
-  "6parkbbs.com": {
-    "_name": "留园网",
-    "club": [
-      {
-        "title": "首页",
-        "docs": "https://docs.rsshub.app/routes/6park",
-        "source": [
-          "/:id/index.php",
-          "/"
-        ],
-        "target": "/6park/:id?"
-      }
-    ]
-  },
   "hao6v.cc": {
     "_name": "6v 电影",
     "www": [

@@ -85,7 +85,6 @@ export type RoutePath =
   | `/5eplay/article`
   | `/5music/new-releases/:category?`
   | `/69shu/article/:id`
-  | `/6park/index/:id?/:type?/:keyword?`
   | `/6v123/:category{.+}?`
   | `/6v123/latestMovies`
   | `/6v123/latestTVSeries`
