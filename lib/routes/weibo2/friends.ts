@@ -83,7 +83,7 @@ async function handler(ctx) {
     const profileData = await cache.tryGet(
         `weibo2:friends:profile:${uid}`,
         async () => {
-            const _r = await weibo2Utils.fetchUserProfile(uid, config.weibo.cookies);
+            const _r = await weibo2Utils.fetchUserProfile(uid, config.weibo.cookies ?? '');
             return _r.data;
         },
         config.cache.routeExpire,

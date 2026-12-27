@@ -1,10 +1,9 @@
 import { load } from 'cheerio';
 
-import type { Route } from '@/types';
+import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import ofetch from '@/utils/ofetch';
-import { parseDate } from '@/utils/parse-date';
-import timezone from '@/utils/timezone';
+import { parseDate } from '@/utils/time';
 
 export const route: Route = {
     path: '/:id?',
@@ -70,6 +69,9 @@ async function handler(ctx) {
         const $ = load(response);
         const targetUrl = $('a[href="/lt1.php"], a[href="/bbs.php"]').first().attr('href');
 
+        if (!targetUrl) {
+            throw new Error('The 2048 address page did not contain a forum link.');
+        }
         return { url: new URL(targetUrl, 'https://fby.tfzqs88.com').href };
     });
     // 获取重定向后的url
@@ -90,7 +92,7 @@ async function handler(ctx) {
         86400, // fixed cookie duration: 24 hours
         false
     );
-    const currentUrl = `${redirected.url}thread.php?fid-${id}.html`;
+    const currentUrl = new URL(`thread.php?fid-${id}.html`, redirected.url).href;
 
     const response = await ofetch.raw(currentUrl, {
         headers: {
@@ -108,13 +110,13 @@ async function handler(ctx) {
         .last()
         .nextAll('.tr3')
         .toArray()
-        .map((item) => {
-            item = $(item).find('a.subject');
+        .map((item): DataItem & { link: string; guid: string } => {
+            const $item = $(item).find('a.subject');
 
             return {
-                title: item.text(),
-                link: `${currentHost}/${item.attr('href')}`,
-                guid: `${rootUrl}/2048/${item.attr('href')}`,
+                title: $item.text(),
+                link: `${currentHost}/${$item.attr('href')}`,
+                guid: `${rootUrl}/2048/${$item.attr('href')}`,
             };
         })
         .filter((item) => !item.link.includes('undefined'));
@@ -169,8 +171,8 @@ async function handler(ctx) {
                     content(el).replaceWith($el.html() || '');
                 });
 
-                item.author = content('.fl.black').first().text();
-                item.pubDate = timezone(parseDate(content('span.fl.gray').first().attr('title')), 8);
+                item.author = content('.fl.black').text();
+                item.pubDate = parseDate(content('span.fl.gray').attr('title')!, 8);
 
                 const readTpc = content('#read_tpc').first();
                 const copyLink = content('#copytext')?.first()?.text();
@@ -178,11 +180,13 @@ async function handler(ctx) {
                 const magnetText = readTpc.find('.magnet-text').first().text().trim();
 
                 // Extract enclosure: rmdown.com (fetch page for magnet) | magnet from 哈希校验 | copyLink
-                const rmdownLink = readTpc.find('a[href*="rmdown.com/link.php"]').first().attr('href');
-                const enclosureHref = rmdownLink?.startsWith('http') ? rmdownLink : rmdownLink ? `https://www.rmdown.com/${rmdownLink}` : null;
+                const rmdownLink = readTpc.find('a[href*="rmdown.com/link.php"]').attr('href');
+                const rmdownUrl = rmdownLink ? new URL(rmdownLink, 'https://www.rmdown.com/') : null;
+                // the link is user-written, only follow it on rmdown.com
+                const enclosureHref = rmdownUrl && ['http:', 'https:'].includes(rmdownUrl.protocol) && (rmdownUrl.hostname === 'rmdown.com' || rmdownUrl.hostname.endsWith('.rmdown.com')) ? rmdownUrl.href : null;
 
                 if (enclosureHref) {
-                    const rmdownPage = await cache.tryGet(`2048:rmdown:${enclosureHref}`, () => ofetch(enclosureHref));
+                    const rmdownPage = await cache.tryGet(`2048:rmdown:${enclosureHref}`, () => ofetch(enclosureHref, { publicOnly: true }));
                     const btihMatch = rmdownPage.match(/Code:\s*([a-fA-F0-9]{40})/);
                     const magnetUrl = btihMatch ? `magnet:?xt=urn:btih:${btihMatch[1]}` : null;
                     if (magnetUrl) {

@@ -22,14 +22,14 @@ export const route: Route = {
     },
     radar: [
         {
-            source: ['baobua.com/'],
+            source: ['baobua.net/'],
             target: '',
         },
     ],
     name: 'Latest',
     maintainers: ['AiraNadih'],
     handler,
-    url: 'baobua.com/',
+    url: 'baobua.net/',
 };
 
 async function handler() {
@@ -53,7 +53,7 @@ async function handler() {
                     }
                     return cache.tryGet(link, () => loadArticle(link));
                 })
-                .filter(Boolean)
+                .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
         ),
     };
 }

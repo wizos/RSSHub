@@ -9,6 +9,7 @@ const weibo2Utils = {
     CONTAINER_USER_TIMELINE,
     CONTAINER_USER_PROFILE,
 
+    parseCreatedAt: weiboUtils.parseCreatedAt,
     apiHeaders: weiboUtils.apiHeaders,
 
     getCookies: weiboUtils.getCookies,

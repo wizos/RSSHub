@@ -1,10 +1,9 @@
 import { load } from 'cheerio';
 
-import type { Route } from '@/types';
+import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
-import timezone from '@/utils/timezone';
+import { parseDate } from '@/utils/time';
 
 export const route: Route = {
     path: '/index/:id?/:type?/:keyword?',
@@ -45,12 +44,13 @@ async function handler(ctx) {
     let items = $('#d_list > ul > li, #thread_list li, .t_l .t_subject')
         .toArray()
         .slice(0, limit)
-        .map((item) => {
-            item = $(item);
+        .map((node): DataItem & { link: string } => {
+            const item = $(node);
 
             const a = item.find('a').first();
 
             return {
+                title: a.text(),
                 link: `${rootUrl}/${id}/${a.attr('href')}`,
             };
         });
@@ -67,10 +67,10 @@ async function handler(ctx) {
 
                 item.title = content('title').text().replace(' -6park.com', '');
                 item.author = detailResponse.data.match(/送交者:[^>]*>([^<]*)<\/a>/)[1].trim();
-                item.pubDate = timezone(parseDate(detailResponse.data.match(/于 (.*) 已读/)[1], 'YYYY-MM-DD h:m'), 8);
+                item.pubDate = parseDate(detailResponse.data.match(/于 (.*) 已读/)[1], 'YYYY-MM-DD h:m', 8);
                 item.description = content('pre')
                     .html()
-                    .replaceAll('<p></p>', '')
+                    ?.replaceAll('<p></p>', '')
                     .replaceAll(/<font color="#E6E6DD">6park.com<\/font>/g, '');
 
                 return item;

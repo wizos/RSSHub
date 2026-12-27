@@ -1,6 +1,8 @@
 import type { HeaderGeneratorOptions } from 'header-generator';
 import { HeaderGenerator, PRESETS } from 'header-generator';
 
+import { config } from '@/config';
+
 export { PRESETS } from 'header-generator';
 
 /**
@@ -14,13 +16,17 @@ const isValidHeader = (headers: Record<string, string>, browser: string): boolea
     browser = browser.toLowerCase();
     const userAgent = headers['user-agent'];
 
-    if (browser === 'chrome') {
-        if (userAgent.includes('Chrome-Lighthouse') || userAgent.includes('Gener8') || userAgent.includes('HeadlessChrome') || userAgent.includes('SMTBot') || userAgent.includes('Electron') || userAgent.includes('Code')) {
-            return false;
-        }
-        if (!(headers['sec-ch-ua'] && headers['sec-ch-ua-mobile'] && headers['sec-ch-ua-platform'])) {
-            return false;
-        }
+    if (
+        browser === 'chrome' &&
+        (userAgent.includes('Chrome-Lighthouse') ||
+            userAgent.includes('Gener8') ||
+            userAgent.includes('HeadlessChrome') ||
+            userAgent.includes('SMTBot') ||
+            userAgent.includes('Electron') ||
+            userAgent.includes('Code') ||
+            !(headers['sec-ch-ua'] && headers['sec-ch-ua-mobile'] && headers['sec-ch-ua-platform']))
+    ) {
+        return false;
     }
 
     return !(browser === 'safari' && userAgent.includes('Applebot'));
@@ -33,14 +39,47 @@ const isValidHeader = (headers: Record<string, string>, browser: string): boolea
 // Cache for HeaderGenerator instances per preset
 const generatorCache = new Map<string, HeaderGenerator>();
 
+// The browsers header-generator has data for, as browserslist names them
+const browserNames = ['chrome', 'edge', 'firefox', 'safari'] as const;
+
+/**
+ * A generator for the browsers of a preset's `browserListQuery`, in any version header-generator knows.
+ * browserslist resolves the query from caniuse-lite, which can name newer versions than header-generator's
+ * data has (when neither is pinned to the other, as in an install of the npm package), and a generator
+ * for those makes no headers at all.
+ */
+const relaxedGenerator = ({ browserListQuery = '', ...preset }: Partial<HeaderGeneratorOptions>) => {
+    const query = browserListQuery.toLowerCase();
+    const browsers = browserNames.filter((name) => query.includes(name));
+    return new HeaderGenerator(browsers.length ? { ...preset, browsers: [...browsers] } : preset);
+};
+
 export const generateHeaders = (preset: Partial<HeaderGeneratorOptions> = PRESETS.MODERN_MACOS_CHROME) => {
     const cacheKey = JSON.stringify(preset);
     let generator = generatorCache.get(cacheKey);
     if (!generator) {
-        generator = new HeaderGenerator(preset);
+        try {
+            generator = new HeaderGenerator(preset);
+        } catch (error) {
+            // Some serverless loaders cannot require the ESM build of zod.
+            if ((error as NodeJS.ErrnoException)?.code === 'ERR_REQUIRE_ESM') {
+                return { 'user-agent': config.ua } as Record<string, string>;
+            }
+            throw error;
+        }
         generatorCache.set(cacheKey, generator);
     }
-    let headers = generator.getHeaders();
+    let headers: ReturnType<HeaderGenerator['getHeaders']>;
+    try {
+        headers = generator.getHeaders();
+    } catch (error) {
+        if (!preset.browserListQuery) {
+            throw error;
+        }
+        generator = relaxedGenerator(preset);
+        generatorCache.set(cacheKey, generator);
+        headers = generator.getHeaders();
+    }
 
     const userAgent = headers['user-agent'];
     let detectedBrowser: string;

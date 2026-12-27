@@ -1,12 +1,13 @@
+import type { Cheerio, CheerioAPI } from 'cheerio';
 import { load } from 'cheerio';
+import type { Element } from 'domhandler';
 
 import { config } from '@/config';
-import type { Route } from '@/types';
+import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
 import ofetch from '@/utils/ofetch';
-import { parseDate } from '@/utils/parse-date';
-import timezone from '@/utils/timezone';
+import { parseDate } from '@/utils/time';
 
 const host = config.sex8.baseUrl;
 
@@ -62,8 +63,8 @@ const decodeObfuscatedImg = async (url: string): Promise<string | null> => {
 };
 
 // Process a list of img elements: decode obfuscated images, resolve lazy-load, remove placeholders
-const processImages = async ($, imgElements: cheerio.Element[]) => {
-    const decodePromises: Array<Promise<{ el: cheerio.Cheerio<cheerio.Element>; src: string | null }>> = [];
+const processImages = async ($: CheerioAPI, imgElements: Element[]) => {
+    const decodePromises: Array<Promise<{ el: Cheerio<Element>; src: string | null }>> = [];
 
     for (const image of imgElements) {
         const el = $(image);
@@ -142,8 +143,8 @@ async function handler(ctx) {
     let items = $('tbody[id^=normalthread]')
         .toArray()
         .slice(0, limit)
-        .map((item) => {
-            item = $(item);
+        .map((node): DataItem & { link: string } => {
+            const item = $(node);
 
             const a = item.find('a.s.xst').first();
             const href = a.attr('href');
@@ -159,9 +160,9 @@ async function handler(ctx) {
 
             return {
                 title: `${category}${a.text().trim()}`,
-                link: new URL(href, host).href,
+                link: new URL(href!, host).href,
                 author: author.text().trim(),
-                pubDate: timezone(parseDate(dateText), +8),
+                pubDate: parseDate(dateText, 8),
             };
         });
 
@@ -177,8 +178,8 @@ async function handler(ctx) {
                 // Parse date from detail page
                 const dateEm = $('em[id^=authorposton]').first();
                 const dateSpan = dateEm.find('span').first();
-                const dateText = (dateSpan.length ? dateEm.attr('title') : dateEm.text().replace('发表于', '').trim()) ?? '';
-                item.pubDate = timezone(parseDate(dateText), +8);
+                const dateText = (dateSpan.length ? dateSpan.attr('title') : dateEm.text().replace('发表于', '').trim()) ?? '';
+                item.pubDate = parseDate(dateText, 8);
 
                 // Parse post content
                 const postMessage = $('td[id^=postmessage_]').first();
@@ -193,7 +194,7 @@ async function handler(ctx) {
                 for (const pattern of promoLinkPatterns) {
                     postMessage.find(pattern).each((index, el) => {
                         const ancestor = $(el).closest('div');
-                        if (ancestor.length && postMessage.find(ancestor).length) {
+                        if (ancestor[0]?.type === 'tag' && postMessage.find(ancestor[0]).length) {
                             ancestor.remove();
                         } else {
                             $(el).remove();
@@ -245,7 +246,7 @@ async function handler(ctx) {
                 const torrent = postMessage.find('p.attnm a').attr('href');
 
                 if (isMag || torrent !== undefined) {
-                    item.enclosure_url = isMag ? magnet : new URL(torrent, host).href;
+                    item.enclosure_url = isMag ? magnet : new URL(torrent!, host).href;
                     item.enclosure_type = isMag ? 'application/x-bittorrent' : 'application/octet-stream';
                 }
 

@@ -1,3 +1,4 @@
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { serveStatic } from '@hono/node-server/serve-static';
@@ -36,21 +37,19 @@ function safeNamespaces(namespaces: NamespacesType): NamespacesType {
 
 let namespaces: NamespacesType = {};
 let devRegistry: DevRegistry | undefined;
+let userNamespaces: NamespacesType = {};
 
 if (config.isPackage) {
+    // @ts-ignore build artifact of pnpm build:routes
     namespaces = (await import('../assets/build/routes.js')).default;
 } else {
     switch (process.env.NODE_ENV || process.env.VERCEL_ENV) {
         case 'production':
+            // @ts-ignore build artifact of pnpm build:routes
             namespaces = (await import('../assets/build/routes.js')).default;
             break;
         case 'test':
-            // @ts-expect-error
-            namespaces = await import('../assets/build/routes.json');
-            if (namespaces.default) {
-                // @ts-ignore
-                namespaces = namespaces.default;
-            }
+            namespaces = JSON.parse(await readFile(path.join(__dirname, '../assets/build/routes.json'), 'utf8'));
             break;
         default: {
             // lazy load dev namespaces
@@ -63,6 +62,16 @@ if (config.isPackage) {
     }
 }
 
+if (config.userRoutesPath && !isWorker) {
+    const { loadUserRoutes } = await import('@/user-routes');
+    const reserved = devRegistry ? await readdir(path.join(__dirname, 'routes')) : Object.keys(namespaces);
+    userNamespaces = await loadUserRoutes(config.userRoutesPath, reserved);
+    if (config.feature.disable_nsfw) {
+        userNamespaces = safeNamespaces(userNamespaces);
+    }
+    Object.assign(namespaces, userNamespaces);
+}
+
 if (config.feature.disable_nsfw && !devRegistry) {
     namespaces = safeNamespaces(namespaces);
 }
@@ -73,7 +82,9 @@ export { namespaces };
 
 const app = new Hono();
 
-if (!devRegistry) {
+if (devRegistry) {
+    registerRssRoutes(app, userNamespaces);
+} else {
     registerRssRoutes(app, namespaces);
     registerApiRoutes(app, namespaces);
 }

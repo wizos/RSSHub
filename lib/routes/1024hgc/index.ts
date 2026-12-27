@@ -1,10 +1,9 @@
 import { load } from 'cheerio';
 
-import type { Route } from '@/types';
+import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
-import timezone from '@/utils/timezone';
+import { parseDate } from '@/utils/time';
 
 export const route: Route = {
     path: '/:fid/:type?',
@@ -44,7 +43,7 @@ async function handler(ctx) {
         .toArray()
         .slice(0, limit);
 
-    let items = list.map((item) => {
+    let items = list.map((item): DataItem & { link: string } => {
         const el = $(item);
         const a = el.find('h3 > a');
         const path = a.attr('href');
@@ -79,7 +78,7 @@ async function handler(ctx) {
                 $('div[style*="display: none"]').remove();
                 $('span[style*="display: none"]').remove();
 
-                item.pubDate = dateText ? timezone(parseDate(dateText), +8) : undefined;
+                item.pubDate = dateText ? parseDate(dateText, 8) : undefined;
                 item.description = $('body').html();
 
                 return item;

@@ -2,8 +2,7 @@ import { load } from 'cheerio';
 
 import type { Route } from '@/types';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
-import timezone from '@/utils/timezone';
+import { parseDate } from '@/utils/time';
 
 export const route: Route = {
     path: '/:path{.+}?',
@@ -35,18 +34,21 @@ async function handler(ctx) {
     const items = $('.entry')
         .toArray()
         .map((item) => {
-            item = $(item);
+            const $item = $(item);
 
-            const a = item.find('a.title');
+            const a = $item.find('a.title');
+            const link = $item.find('a.dateline[href^="/t/"]').attr('href')!;
 
-            item.find('img').each((_, el) => {
+            $item.find('img').each((_, el) => {
                 $(el).attr('src', $(el).attr('data-echo'));
                 $(el).removeClass('lazy');
                 $(el).removeAttr('data-echo');
                 $(el).removeAttr('id');
             });
 
-            item.find('video').each((_, el) => {
+            $item.find('video').each((_, el) => {
+                $(el).attr('src', $(el).attr('data-source'));
+                $(el).removeAttr('data-source');
                 $(el).attr('poster', $(el).attr('data-echo'));
                 $(el).removeAttr('data-echo');
                 $(el).removeAttr('onerror');
@@ -55,11 +57,11 @@ async function handler(ctx) {
 
             return {
                 title: a.text(),
-                link: a.attr('href'),
-                description: item.find('.coverdiv').html(),
-                author: item.find('.author').text().trim(),
-                pubDate: timezone(parseDate(item.find('time').attr('datetime')), 8),
-                category: item
+                link: new URL(link, rootUrl).href,
+                description: $item.find('.coverdiv').html(),
+                author: $item.find('.author').text().trim(),
+                pubDate: parseDate($item.find('time').attr('datetime')!, 8),
+                category: $item
                     .find('.label')
                     .toArray()
                     .map((l) => $(l).text().trim()),

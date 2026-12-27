@@ -1,6 +1,12 @@
-import { parseDate } from '@/utils/parse-date';
-import { fallback, queryToBoolean, queryToInteger } from '@/utils/readable-social';
+import { renderToString } from 'hono/jsx/dom/server';
 
+import { createElement } from '@/utils/jsx';
+import { fallback, queryToBoolean, queryToInteger } from '@/utils/readable-social';
+import { parseDate, parseDateStrict } from '@/utils/time';
+
+import { formatArticleTitle, getArticleImageUrls, hasArticleMedia, isSelfArticleUrl, renderArticle } from './article';
+
+const getPublicationDate = (value: string | number) => parseDate(value) ?? parseDateStrict(value, 'ddd MMM DD HH:mm:ss ZZ YYYY');
 const getQueryParams = (url) => Object.fromEntries(new URL(url).searchParams.entries());
 const getOriginalImg = (url) => {
     // https://greasyfork.org/zh-CN/scripts/2312-resize-image-on-open-image-in-new-tab/code#n150
@@ -14,10 +20,7 @@ const getOriginalImg = (url) => {
     }
     if ((m = url.match(/^(https?:\/\/\w+\.twimg\.com\/[^?]+)(\?.+)$/i))) {
         const pars = getQueryParams(url);
-        if (!pars.format || !pars.name) {
-            return url;
-        }
-        if (pars.name === 'orig') {
+        if (!pars.format || !pars.name || pars.name === 'orig') {
             return url;
         }
         return m[1] + '?format=' + pars.format + '&name=orig';
@@ -28,12 +31,12 @@ const replaceBreak = (text) => text.replaceAll(/<br><br>|<br>/g, ' ');
 const quoteSeparator = "<hr style='border:0;border-top:1px solid #80808030;margin:12px 0;'>";
 
 const formatText = (item) => {
-    let text = item.full_text;
+    let text = item.full_text || item.text || '';
     const id_str = item.id_str || item.conversation_id_str;
-    const urls = item.entities.urls || [];
+    const urls = item.entities?.urls || [];
     for (const url of urls) {
         // trim link pointing to the tweet itself (usually appears when the tweet is truncated)
-        text = text.replaceAll(url.url, () => (url.expanded_url?.endsWith(id_str) ? '' : url.expanded_url));
+        text = text.replaceAll(url.url, () => (url.expanded_url?.endsWith(id_str) || isSelfArticleUrl(url.expanded_url, item.article) ? '' : url.expanded_url));
     }
     const media = item.extended_entities?.media || [];
     for (const m of media) {
@@ -42,7 +45,64 @@ const formatText = (item) => {
     return text.trim().replaceAll('\n', '<br>');
 };
 
-const ProcessFeed = (ctx, { data = [] }, params = {}) => {
+interface ProcessFeedParams {
+    readable?: boolean;
+    authorNameBold?: boolean;
+    showAuthorInTitle?: boolean;
+    showAuthorAsTitleOnly?: boolean;
+    showAuthorInDesc?: boolean;
+    showQuotedAuthorAvatarInDesc?: boolean;
+    showAuthorAvatarInDesc?: boolean;
+    showEmojiForRetweetAndReply?: boolean;
+    showSymbolForRetweetAndReply?: boolean;
+    showRetweetTextInTitle?: boolean;
+    useRetweetDate?: boolean;
+    showLikesCountInTitle?: boolean;
+    includeReplyContext?: boolean;
+    addLinkForPics?: boolean;
+    showTimestampInDescription?: boolean;
+    showQuotedInTitle?: boolean;
+    widthOfPics?: number;
+    heightOfPics?: number;
+    sizeOfAuthorAvatar?: number;
+    sizeOfQuotedAuthorAvatar?: number;
+    mediaNumber?: number | boolean;
+    showEmojiForSubscriberOnly?: boolean;
+    showSymbolForSubscriberOnly?: boolean;
+    showFullPrefixForSubscriberOnly?: boolean;
+}
+
+const renderReplyContext = (tweet) => {
+    const parents: any[] = [];
+    const seen = new Set([tweet.id_str]);
+    let parent = tweet.in_reply_to_status;
+    while (parent?.id_str && !seen.has(parent.id_str) && parents.length < 5) {
+        seen.add(parent.id_str);
+        parents.unshift(parent);
+        parent = parent.in_reply_to_status;
+    }
+    if (!parents.length) {
+        return '';
+    }
+    return renderToString(
+        createElement(
+            'div',
+            { className: 'rsshub-reply-context' },
+            ...parents.map((parent) =>
+                createElement(
+                    'blockquote',
+                    {},
+                    parent.user?.screen_name
+                        ? createElement('a', { href: `https://x.com/${encodeURIComponent(parent.user.screen_name)}/status/${encodeURIComponent(parent.id_str)}` }, parent.user.name || parent.user.screen_name)
+                        : undefined,
+                    createElement('p', { style: 'white-space: pre-wrap' }, parent.full_text || parent.text || '')
+                )
+            )
+        )
+    );
+};
+
+const ProcessFeed = (ctx, { data = [] }: { data?: any[] }, params: ProcessFeedParams = {}) => {
     // undefined and strings like "exclude_rts_replies" is also safely parsed, so no if branch is needed
     const routeParams = new URLSearchParams(ctx.req.param('routeParams'));
 
@@ -57,6 +117,9 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
         showEmojiForRetweetAndReply: fallback(params.showEmojiForRetweetAndReply, queryToBoolean(routeParams.get('showEmojiForRetweetAndReply')), false),
         showSymbolForRetweetAndReply: fallback(params.showSymbolForRetweetAndReply, queryToBoolean(routeParams.get('showSymbolForRetweetAndReply')), true),
         showRetweetTextInTitle: fallback(params.showRetweetTextInTitle, queryToBoolean(routeParams.get('showRetweetTextInTitle')), true),
+        useRetweetDate: fallback(params.useRetweetDate, queryToBoolean(routeParams.get('useRetweetDate')), false),
+        showLikesCountInTitle: fallback(params.showLikesCountInTitle, queryToBoolean(routeParams.get('showLikesCountInTitle')), false),
+        includeReplyContext: fallback(params.includeReplyContext, queryToBoolean(routeParams.get('includeReplyContext')), false),
         addLinkForPics: fallback(params.addLinkForPics, queryToBoolean(routeParams.get('addLinkForPics')), false),
         showTimestampInDescription: fallback(params.showTimestampInDescription, queryToBoolean(routeParams.get('showTimestampInDescription')), false),
         showQuotedInTitle: fallback(params.showQuotedInTitle, queryToBoolean(routeParams.get('showQuotedInTitle')), false),
@@ -70,8 +133,6 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
         showSymbolForSubscriberOnly: fallback(params.showSymbolForSubscriberOnly, queryToBoolean(routeParams.get('showSymbolForSubscriberOnly')), true),
         showFullPrefixForSubscriberOnly: fallback(params.showFullPrefixForSubscriberOnly, queryToBoolean(routeParams.get('showFullPrefixForSubscriberOnly')), false),
     };
-
-    params = mergedParams;
 
     const {
         readable,
@@ -95,11 +156,11 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
         heightOfPics,
         sizeOfAuthorAvatar,
         sizeOfQuotedAuthorAvatar,
-    } = params;
+    } = mergedParams;
 
     const formatVideo = (media, extraAttrs = '') => {
         let content = '';
-        let bestVideo = null;
+        let bestVideo: any = null;
 
         for (const item of media.video_info.variants) {
             if (!bestVideo || (item.bitrate || 0) > (bestVideo.bitrate || -Infinity)) {
@@ -164,10 +225,11 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
 
                 img += content;
 
-                if (mediaNumber) {
-                    img += `<p style="text-align:center">${index}/${mediaCount}</p>`;
-                    index++;
+                if (!mediaNumber) {
+                    continue;
                 }
+                img += `<p style="text-align:center">${index}/${mediaCount}</p>`;
+                index++;
             }
         }
 
@@ -199,6 +261,9 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
 
                 picsPrefix += content;
             }
+        }
+        for (const imgUrl of getArticleImageUrls(item.article, getOriginalImg)) {
+            picsPrefix += renderToString(createElement('img', { width: 0, height: 0, hidden: true, src: imgUrl }));
         }
         return picsPrefix;
     };
@@ -258,23 +323,25 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
                 }
 
                 quote += ':&ensp;';
-                quote += formatText(quoteData);
+                const quoteText = formatText(quoteData);
+                quote += quoteText;
 
                 if (!readable) {
                     quote += '<br>';
                 }
+                quote += renderArticle(quoteData.article, getOriginalImg, true);
                 quote += formatMedia(quoteData);
                 picsPrefix += generatePicsPrefix(quoteData);
                 quoteInTitle += showEmojiForRetweetAndReply ? ' 💬 ' : showSymbolForRetweetAndReply ? ' RT ' : '';
-                quoteInTitle += `${author.name}: ${formatText(quoteData)}`;
+                quoteInTitle += `${author.name}: ${formatArticleTitle(replaceBreak(quoteText), quoteData.article)}`;
 
-                if (readable) {
-                    quote += `<br><small>Link: <a href='https://x.com/${author.screen_name}/status/${quoteData.id_str || quoteData.conversation_id_str}' target='_blank' rel='noopener noreferrer'>https://x.com/${
+                if (author.screen_name && quoteData.id_str) {
+                    quote += `<br><small>Link: <a href='https://x.com/${author.screen_name}/status/${quoteData.id_str}' target='_blank' rel='noopener noreferrer'>https://x.com/${
                         author.screen_name
-                    }/status/${quoteData.id_str || quoteData.conversation_id_str}</a></small>`;
+                    }/status/${quoteData.id_str}</a></small>`;
                 }
                 if (showTimestampInDescription) {
-                    quote += '<br><small>' + parseDate(quoteData.created_at);
+                    quote += `<br><small>${getPublicationDate(quoteData.created_at)}`;
                     quote += '</small>';
                     if (readable) {
                         quote += `<br clear='both' /><div style='clear: both'></div>`;
@@ -289,7 +356,7 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
         }
 
         // Make title
-        let title = '';
+        let title = mergedParams.showLikesCountInTitle ? `[${item.favorite_count}] ` : '';
         if (showAuthorInTitle) {
             title += originalItem.user?.name + ': ';
         }
@@ -299,7 +366,7 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
             if (item.in_reply_to_screen_name) {
                 title += showEmojiForRetweetAndReply ? '↩️ ' : showSymbolForRetweetAndReply ? 'Re ' : '';
             }
-            title += replaceBreak(originalItem.full_text);
+            title += formatArticleTitle(replaceBreak(originalItem.full_text), originalItem.article);
         }
         if (isRetweet) {
             title += showEmojiForRetweetAndReply ? '🔁 ' : showSymbolForRetweetAndReply ? 'RT ' : '';
@@ -307,7 +374,7 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
             if (item.in_reply_to_screen_name) {
                 title += showEmojiForRetweetAndReply ? ' ↩️ ' : showSymbolForRetweetAndReply ? ' Re ' : '';
             }
-            title += replaceBreak(item.full_text);
+            title += formatArticleTitle(replaceBreak(item.full_text), item.article);
         }
 
         if (showQuotedInTitle) {
@@ -388,9 +455,13 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
         }
 
         description += item.full_text;
-        // 从 description 提取 话题作为 category，放在此处是为了避免 匹配到 quote 中的 # 80808030 颜色字符
-        const category = description.match(/(\s)?(#[^\s;<]+)/g)?.map((e) => e?.match(/#([^\s<]+)/)?.[1]);
+        // Extract hashtags strictly from item.full_text to avoid matching colors or article body text
+        const category = item.full_text
+            .match(/(\s)?(#[^\s;<]+)/g)
+            ?.map((e) => e?.match(/#([^\s<]+)/)?.[1])
+            .filter((e) => e !== undefined);
         description += img;
+        description += renderArticle(item.article, getOriginalImg, false);
         description += quote;
         if (readable) {
             description += `<br clear='both' /><div style='clear: both'></div>`;
@@ -400,7 +471,7 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
             if (readable) {
                 description += '<hr>';
             }
-            description += `<small>${parseDate(item.created_at)}</small>`;
+            description += `<small>${getPublicationDate(item.created_at)}</small>`;
         }
 
         const link =
@@ -416,8 +487,8 @@ const ProcessFeed = (ctx, { data = [] }, params = {}) => {
                     avatar: originalItem.user?.profile_image_url_https,
                 },
             ],
-            description,
-            pubDate: parseDate(item.created_at),
+            description: (mergedParams.includeReplyContext ? renderReplyContext(item) : '') + description,
+            pubDate: getPublicationDate(mergedParams.useRetweetDate ? (originalItem.created_at ?? item.created_at) : item.created_at),
             link,
             guid: link.replace('x.com', 'twitter.com'),
             category,
@@ -477,7 +548,7 @@ const parseRouteParams = (routeParams) => {
 
         default: {
             const parsed = new URLSearchParams(routeParams);
-            count = fallback(undefined, queryToInteger(parsed.get('count')));
+            count = fallback(undefined, queryToInteger(parsed.get('count')), undefined);
             include_replies = fallback(undefined, queryToBoolean(parsed.get('includeReplies')), false);
             include_rts = fallback(undefined, queryToBoolean(parsed.get('includeRts')), true);
             force_web_api = fallback(undefined, queryToBoolean(parsed.get('forceWebApi')), false);
@@ -487,8 +558,8 @@ const parseRouteParams = (routeParams) => {
     return { count, include_replies, include_rts, force_web_api, only_media };
 };
 
-export const excludeRetweet = function (tweets) {
-    const excluded = [];
+const excludeRetweet = function (tweets) {
+    const excluded: any[] = [];
     for (const t of tweets) {
         if (t.retweeted_status) {
             continue;
@@ -498,10 +569,18 @@ export const excludeRetweet = function (tweets) {
     return excluded;
 };
 
-export const keepOnlyMedia = function (tweets) {
-    const excluded = tweets.filter((t) => t.extended_entities && t.extended_entities.media);
+const keepOnlyMedia = function (tweets) {
+    const excluded = tweets.filter((t) => {
+        const target = t.retweeted_status || t;
+        return (target.extended_entities && target.extended_entities.media) || hasArticleMedia(target.article);
+    });
     return excluded;
 };
+
+// Profiles rarely change, and every timeline fetch looks one up first
+export const TWITTER_USER_CACHE_EXPIRE = 24 * 60 * 60;
+
+export const getTwitterUserCacheKey = (id: string, operationName: string, params: Record<string, string | number | boolean | undefined> | undefined) => `twitter:${id}:${operationName}:${JSON.stringify(params)}`;
 
 export default {
     ProcessFeed,

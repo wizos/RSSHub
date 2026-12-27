@@ -1,6 +1,6 @@
 import { load } from 'cheerio';
 
-import type { Route } from '@/types';
+import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
 
@@ -35,7 +35,7 @@ async function handler(ctx) {
     let items = $('div.card-body > ul > li div.media-body')
         .toArray()
         .slice(0, limit)
-        .map((item) => {
+        .map((item): DataItem & { link: string } => {
             const el = $(item);
             const title = el.find('div.subject > a:nth-child(1)');
             const path = title.attr('href');

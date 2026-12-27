@@ -5,7 +5,6 @@ import type { Route } from '@/types';
 import { ViewType } from '@/types';
 import cache from '@/utils/cache';
 import { fallback, queryToBoolean } from '@/utils/readable-social';
-import timezone from '@/utils/timezone';
 
 import weibo2Utils from './utils';
 
@@ -69,9 +68,9 @@ async function handler(ctx) {
             .filter((i) => i.mblog)
             .slice(0, limit)
             .map((item) => {
-                item.mblog.created_at = timezone(item.mblog.created_at, +8);
+                item.mblog.created_at = weibo2Utils.parseCreatedAt(item.mblog.created_at);
                 if (item.mblog.retweeted_status?.created_at) {
-                    item.mblog.retweeted_status.created_at = timezone(item.mblog.retweeted_status.created_at, +8);
+                    item.mblog.retweeted_status.created_at = weibo2Utils.parseCreatedAt(item.mblog.retweeted_status.created_at);
                 }
                 return weibo2Utils.formatExtended(ctx, item.mblog, undefined, {
                     showAuthorInTitle: fallback(undefined, queryToBoolean(routeParams.showAuthorInTitle), true),

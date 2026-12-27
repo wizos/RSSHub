@@ -4,11 +4,11 @@ import { config } from '@/config';
 import type { Route } from '@/types';
 import { ViewType } from '@/types';
 import got from '@/utils/got';
-import md5 from '@/utils/md5';
-import { parseDuration } from '@/utils/helpers';
+import { md5 } from '@/utils/hash';
 import logger from '@/utils/logger';
+import { parseDuration } from '@/utils/time';
 
-import { getVideoUrl, renderUGCDescription } from './utils';
+import utils, { getVideoUrl } from './utils';
 
 const bvidTime = 1_589_990_400;
 
@@ -163,13 +163,16 @@ async function fetchVideoListFromWbi(uid: string): Promise<VideoListData> {
         throw new Error(`Got error code ${data.code} while fetching: ${data.message}`);
     }
 
+    if (!data.data) {
+        throw new Error('Missing Bilibili video list data');
+    }
     return data.data;
 }
 
 async function handler(ctx: Context) {
     const isJsonFeed = ctx.req.query('format') === 'json';
 
-    const uid = ctx.req.param('uid');
+    const uid = ctx.req.param('uid')!;
     const embed = !ctx.req.param('embed');
 
     let name = uid;
@@ -201,10 +204,10 @@ async function handler(ctx: Context) {
         items = await Promise.all(
             archives.map(async (v) => {
                 const pic = v.pic.replace('http://', 'https://');
-                const subtitles = isJsonFeed && !config.bilibili.excludeSubtitles && v.bvid ? (await import('./cache')).default.getVideoSubtitleAttachment(v.bvid) : [];
+                const subtitles = isJsonFeed && !config.bilibili.excludeSubtitles && v.bvid ? await (await import('./cache')).default.getVideoSubtitleAttachment(v.bvid) : [];
                 return {
                     title: v.title,
-                    description: renderUGCDescription(embed, pic, '', String(v.aid), undefined, v.bvid),
+                    description: utils.renderUGCDescription(embed, pic, '', String(v.aid), undefined, v.bvid),
                     pubDate: new Date(v.pubdate * 1000).toUTCString(),
                     link: `https://www.bilibili.com/video/${v.bvid}`,
                     author: name,
@@ -234,10 +237,10 @@ async function handler(ctx: Context) {
 
         items = await Promise.all(
             videos.map(async (item) => {
-                const subtitles = isJsonFeed && !config.bilibili.excludeSubtitles && item.bvid ? (await import('./cache')).default.getVideoSubtitleAttachment(item.bvid) : [];
+                const subtitles = isJsonFeed && !config.bilibili.excludeSubtitles && item.bvid ? await (await import('./cache')).default.getVideoSubtitleAttachment(item.bvid) : [];
                 return {
                     title: item.title,
-                    description: renderUGCDescription(embed, item.pic, item.description, String(item.aid), undefined, item.bvid),
+                    description: utils.renderUGCDescription(embed, item.pic, item.description, String(item.aid), undefined, item.bvid),
                     pubDate: new Date(item.created * 1000).toUTCString(),
                     link: item.created > bvidTime && item.bvid ? `https://www.bilibili.com/video/${item.bvid}` : `https://www.bilibili.com/video/av${item.aid}`,
                     author: name,

@@ -10,7 +10,8 @@ export default defineConfig({
     clean: true,
     // copy: [{ from: 'lib/assets', to: 'dist' }],
     deps: {
-        alwaysBundle: ['sanitize-html'],
+        // Keep htmlparser2 paired with its compatible entities decoder.
+        alwaysBundle: ['sanitize-html', /^entities\//],
         onlyBundle: false,
     },
 });

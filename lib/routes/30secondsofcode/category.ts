@@ -15,7 +15,6 @@ export const route: Route = {
             options: [
                 { value: 'js', label: 'Javascript' },
                 { value: 'css', label: 'CSS' },
-                { value: 'algorithm', label: 'JavaScript Algorithms' },
                 { value: 'react', label: 'React' },
             ],
         },
@@ -64,5 +63,5 @@ async function handler(ctx) {
         image: `${rootUrl}${image}`,
         link: rootUrl,
         item: items,
-    } as Data;
+    } satisfies Data;
 }

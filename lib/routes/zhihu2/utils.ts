@@ -4,7 +4,7 @@ import { load } from 'cheerio';
 
 import { config } from '@/config';
 import cache from '@/utils/cache';
-import md5 from '@/utils/md5';
+import { md5 } from '@/utils/hash';
 import ofetch from '@/utils/ofetch';
 
 import { encrypt as g_encrypt } from '../zhihu/execlib/x-zse-96-v3';

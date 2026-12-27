@@ -1,10 +1,10 @@
 import { load } from 'cheerio';
 
-import type { Route } from '@/types';
+import type { DataItem, Language, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
-import timezone from '@/utils/timezone';
+import { getRouteLimit } from '@/utils/route-limit';
+import { parseDate } from '@/utils/time';
 
 export const route: Route = {
     path: '/:id{.+}?',
@@ -144,34 +144,48 @@ export const route: Route = {
 
 async function handler(ctx) {
     const id = ctx.req.param('id');
-    const limit = ctx.req.query('limit') ? Number(ctx.req.query('limit')) : 40;
+    const limit = getRouteLimit(ctx, 40);
 
     const rootUrl = 'http://www.chinawriter.com.cn';
-    const currentUrl = `${new URL(id ?? '', rootUrl).href}/`;
+    const currentUrl = `${rootUrl}/${id ?? ''}/`;
 
     const { data: response } = await got(currentUrl);
 
     const $ = load(response);
+    const seenLinks = new Set<string>();
 
     let items = ($('main div.inner').find('a').length === 0 ? $('body') : $('main div.inner'))
         .find('a')
         .toArray()
-        .filter((item) => /(?:\/\d{4}){2}\/\w+-\w+\.html/.test($(item).prop('href')))
-        .slice(0, limit)
-        .map((item) => {
-            item = $(item);
+        .filter((item) => /(?:\/\d{4}){2}\/\w+-\w+\.html/.test($(item).prop('href')!))
+        .map((item): DataItem => {
+            const $item = $(item);
 
-            const link = item.prop('href');
+            const link = $item.prop('href');
 
             return {
-                title: item.text(),
-                link: link.startsWith('http') ? link : new URL(item.prop('href'), rootUrl).href,
+                title: $item.text(),
+                link: new URL(link!, rootUrl).href,
             };
-        });
+        })
+        .filter((item) => {
+            // only follow links on the site itself
+            const { protocol, hostname } = new URL(item.link!);
+            return ['http:', 'https:'].includes(protocol) && (hostname === 'chinawriter.com.cn' || hostname.endsWith('.chinawriter.com.cn'));
+        })
+        .filter((item) => {
+            const link = item.link!.replace(/^https?:/, '');
+            if (seenLinks.has(link)) {
+                return false;
+            }
+            seenLinks.add(link);
+            return true;
+        })
+        .slice(0, limit);
 
     items = await Promise.all(
         items.map((item) =>
-            cache.tryGet(item.link, async () => {
+            cache.tryGet(item.link!, async () => {
                 try {
                     const { data: detailResponse } = await got(item.link);
 
@@ -183,7 +197,7 @@ async function handler(ctx) {
 
                     item.title = content('#newstit').text() || content('h6.end_tit').text();
                     item.description = content('div.end_article').html();
-                    item.author = info ? info.match(/\|(.*)\d{4}/)[1].trim() : '';
+                    item.author = info ? info.match(/\|(.*)\d{4}/)![1].trim() : '';
                     item.category = [
                         ...new Set(
                             [
@@ -193,14 +207,14 @@ async function handler(ctx) {
                                     .map((c) => content(c).text()),
                                 info
                                     ? info
-                                          .match(/^(.*)\|/)[1]
+                                          .match(/^(.*)\|/)![1]
                                           .replaceAll('来源：', '')
                                           .trim()
                                     : undefined,
-                            ].filter(Boolean)
+                            ].filter((c): c is string => Boolean(c))
                         ),
                     ];
-                    item.pubDate = content('div.end_info em').text() ? timezone(parseDate(content('div.end_info em').text(), 'YYYY年MM月DD日HH:mm'), 8) : parseDate(content('meta[name="publishdate"]').prop('content'));
+                    item.pubDate = content('div.end_info em').text() ? parseDate(content('div.end_info em').text(), 'YYYY年MM月DD日HH:mm', 8) : parseDate(content('meta[name="publishdate"]').prop('content'));
                 } catch {
                     //
                 }
@@ -210,18 +224,17 @@ async function handler(ctx) {
         )
     );
 
-    const icon = new URL($('link[rel="icon"]').prop('href'), rootUrl);
+    const icon = new URL($('link[rel="icon"]').prop('href')!, rootUrl).href;
 
     return {
         item: items,
         title: $('title').text().replaceAll('--', ' - '),
         link: currentUrl,
         description: $('meta[name="description"]').prop('content'),
-        language: 'zh-cn',
-        image: new URL($('h1.logo a img').prop('src'), rootUrl).href,
+        language: 'zh-CN' as const satisfies Language,
+        image: new URL($('h1.logo a img').prop('src')!, rootUrl).href,
         icon,
         logo: icon,
         subtitle: $('meta[name="keywords"]').prop('content'),
-        allowEmpty: true,
     };
 }

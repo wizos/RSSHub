@@ -1,9 +1,10 @@
 import { load } from 'cheerio';
+import pMap from 'p-map';
 
-import type { Route } from '@/types';
+import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
+import { parseDate } from '@/utils/time';
 
 import { getTokenAndSecret } from './utils';
 
@@ -24,7 +25,7 @@ async function handler(ctx) {
 
     const { token, secret } = await getTokenAndSecret();
     const headers = {
-        cookie: token ? `t=${token}; r=${secret - 100}` : undefined,
+        cookie: token ? `t=${token}; r=${Number(secret) - 100}` : undefined,
     };
     const { data: response } = await got(url, {
         headers,
@@ -33,32 +34,33 @@ async function handler(ctx) {
 
     const list = $('.newslist .infor')
         .toArray()
-        .map((item) => {
-            item = $(item);
-            const a = item.find('a').first();
+        .map((item): DataItem => {
+            const $item = $(item);
+            const a = $item.find('a');
             return {
-                title: a.attr('title'),
+                title: a.attr('title')!,
                 link: a.attr('href'),
             };
         });
 
-    const items = await Promise.all(
-        list.map((item) =>
-            cache.tryGet(item.link, async () => {
+    const items = await pMap(
+        list,
+        (item) =>
+            cache.tryGet(item.link!, async () => {
                 const { data: response } = await got(item.link, {
                     headers,
                 });
                 const $ = load(response);
 
-                item.category = [...new Set($('meta[name=keywords]').attr('content').split('，'))];
+                item.category = [...new Set($('meta[name=keywords]').attr('content')!.split('，'))];
                 item.author = $('meta[name=author]').attr('content');
-                item.pubDate = parseDate($('meta[property="bytedance:published_time"]').attr('content'));
+                item.pubDate = parseDate($('meta[property="bytedance:published_time"]').attr('content')!);
 
                 item.description = $('.news_center').html();
 
                 return item;
-            })
-        )
+            }),
+        { concurrency: 3 }
     );
 
     return {

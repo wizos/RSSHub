@@ -1,13 +1,15 @@
 import { load } from 'cheerio';
 
-import type { Route } from '@/types';
+import type { DataItem, Language, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
+import { getRouteLimit } from '@/utils/route-limit';
+import { parseDate } from '@/utils/time';
+import { isOnSite } from '@/utils/valid-host';
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const { category = 'xiehuidongtai/xiehuitongzhi' } = ctx.req.param();
-    const limit = ctx.req.query('limit') ? Number(ctx.req.query('limit')) : 25;
+    const limit = getRouteLimit(ctx, 25);
 
     const rootUrl = 'https://www.chinania.org.cn';
     const currentUrl = new URL(`html/${category.endsWith('/') ? category : `${category}/`}`, rootUrl).href;
@@ -16,56 +18,65 @@ export const handler = async (ctx) => {
 
     const $ = load(response);
 
-    const language = $('html').prop('lang');
+    const language = $('html').prop('lang') as Language;
 
     let items = $('ul.notice_list_ul li')
         .slice(0, limit)
         .toArray()
-        .map((item) => {
-            item = $(item);
+        .map((item): DataItem => {
+            const $item = $(item);
 
             return {
-                title: item.find('p').first().text(),
-                pubDate: parseDate(item.find('p').last().text()),
-                link: item.find('a').prop('href'),
+                title: $item.find('p').first().text(),
+                pubDate: parseDate($item.find('p').last().text()),
+                link: $item.find('a').prop('href'),
                 language,
             };
         });
 
     items = await Promise.all(
-        items.map((item) =>
-            cache.tryGet(item.link, async () => {
-                const { data: detailResponse } = await got(item.link);
+        items.map(async (item) => {
+            try {
+                return await cache.tryGet(item.link!, async () => {
+                    // only follow links on the site itself
+                    if (!isOnSite(item.link, 'chinania.org.cn')) {
+                        return item;
+                    }
 
-                const $$ = load(detailResponse);
+                    const { data: detailResponse } = await got(item.link);
 
-                const title = $$('div.article_title p').first().text();
-                const description = $$('div.article_content').html();
+                    const $$ = load(detailResponse);
 
-                item.title = title;
-                item.description = description;
-                item.pubDate = parseDate($$('div.article_title p').last().text().split('：'));
-                item.author = $$("meta[name='keywords']").prop('content');
-                item.content = {
-                    html: description,
-                    text: $$('div.article_content').text(),
-                };
-                item.language = language;
+                    const title = $$('div.article_title p').first().text();
+                    const description = $$('div.article_content').html();
 
+                    item.title = title;
+                    item.description = description;
+                    item.pubDate = parseDate($$('div.article_title p').last().text().split('：', 2)[1] ?? '');
+                    item.author = $$("meta[name='keywords']").prop('content');
+                    item.content = {
+                        html: description,
+                        text: $$('div.article_content').text(),
+                    };
+                    item.language = language;
+
+                    return item;
+                });
+            } catch {
+                // keep the list entry when its page has been removed
                 return item;
-            })
-        )
+            }
+        })
     );
 
     const title = $('title').text();
-    const image = new URL($('img.logo').prop('src'), rootUrl).href;
+    const image = new URL($('img.logo').prop('src')!, rootUrl).href;
 
     return {
         title,
         description: title.split(/-/, 1)[0]?.trim(),
         link: currentUrl,
         item: items,
-        allowEmpty: true,
         image,
         author: $("meta[name='keywords']").prop('content'),
         language,
@@ -144,11 +155,7 @@ export const route: Route = {
     radar: [
         {
             source: ['www.chinania.org.cn/html/:category'],
-            target: (params) => {
-                const category = params.category;
-
-                return category ? `/${category}` : '';
-            },
+            target: '/:category',
         },
         {
             title: '协会动态 - 协会动态',

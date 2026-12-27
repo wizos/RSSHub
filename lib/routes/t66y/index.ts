@@ -1,10 +1,10 @@
 import { load } from 'cheerio';
+import pMap from 'p-map';
 
-import type { Route } from '@/types';
+import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
-import timezone from '@/utils/timezone';
+import { parseDate } from '@/utils/time';
 
 import { baseUrl, parseContent } from './utils';
 
@@ -62,7 +62,7 @@ const EXCLUDE_TITLE = /兲朝浮世绘|微视野|微博谈|老斯基财经|\[图
 
 async function handler(ctx) {
     const id = ctx.req.param('id');
-    const type = (Number.parseInt(ctx.req.param('type')) || -999).toString();
+    const type = String(Number.parseInt(ctx.req.param('type')) || -999);
     const isValidType = type !== '-999';
     const search = isValidType ? DEFAULT_SEARCH_TYPE : (ctx.req.param('search') ?? DEFAULT_SEARCH_TYPE);
 
@@ -74,7 +74,7 @@ async function handler(ctx) {
     const list = $('#ajaxtable > tbody:nth-child(2) .tr3')
         .not('.tr2.tac')
         .toArray()
-        .map((item) => {
+        .flatMap((item): DataItem[] => {
             const element = $(item);
 
             const tal = element.find('.tal');
@@ -84,46 +84,45 @@ async function handler(ctx) {
                 .text()
                 .trim();
             const a = tal.find('h3 a');
+            const href = a.attr('href');
+            if (!href) {
+                return [];
+            }
             const td3 = element.find('td:nth-child(3)');
             const tsSpan = td3.find('span[data-timestamp]');
             const tsRaw = tsSpan.attr('data-timestamp');
             const tsData = tsSpan.data('timestamp');
             const tsStr = String(tsRaw ?? tsData ?? '');
 
-            return {
-                title: `${catalog} ${a.text()}`,
-                link: new URL(a.attr('href')!, baseUrl).href,
-                author: td3.find('a').text(),
-                pubDate: tsStr && !Number.isNaN(Number(tsStr)) ? timezone(parseDate(tsStr, 'X'), 8) : undefined,
-            };
+            return [
+                {
+                    title: `${catalog} ${a.text()}`,
+                    link: new URL(href, baseUrl).href,
+                    author: td3.find('a').text(),
+                    pubDate: tsStr ? parseDate(tsStr, 'X') : undefined,
+                },
+            ];
         })
         .filter((item) => item.title && !EXCLUDE_TITLE.test(item.title));
 
-    const out = await Promise.all(
-        list.map((item) =>
-            cache.tryGet(item.link, async () => {
+    const out = await pMap(
+        list,
+        async (item) => {
+            const detail = await cache.tryGet(`${item.link}:body:v3`, async () => {
                 const { data: response } = await got(item.link);
 
                 const $detail = load(response);
-                item.description = parseContent($detail);
-
-                // If pubDate was not available from the list page, get it from the detail page
-                if (!item.pubDate) {
-                    const tsAttr = $detail('div.tipad span[data-timestamp]').first().attr('data-timestamp');
-                    if (tsAttr && !Number.isNaN(Number(tsAttr))) {
-                        item.pubDate = timezone(parseDate(tsAttr, 'X'), 8);
-                    }
-                }
-
-                return item;
-            })
-        )
+                const timestamp = $detail('div.tipad span[data-timestamp]').first().attr('data-timestamp');
+                return { description: parseContent($detail), pubDate: timestamp ? parseDate(timestamp, 'X') : undefined };
+            });
+            return { ...item, description: detail.description, pubDate: item.pubDate ?? detail.pubDate };
+        },
+        { concurrency: 3 }
     );
 
     return {
         title: (isValidType ? `[${$('.t .fn b').text()}] ` : '') + (search ? `[${SEARCH_NAMES[search]}] ` : '') + $('head title').text(),
         link: url.href,
         item: out,
-        allowEmpty: true,
     };
 }

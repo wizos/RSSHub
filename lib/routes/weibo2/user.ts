@@ -4,9 +4,8 @@ import { config } from '@/config';
 import type { Route } from '@/types';
 import { ViewType } from '@/types';
 import cache from '@/utils/cache';
-import { parseDate } from '@/utils/parse-date';
 import { fallback, queryToBoolean } from '@/utils/readable-social';
-import timezone from '@/utils/timezone';
+import { toInstant } from '@/utils/time';
 
 import weibo2Utils from './utils';
 
@@ -136,13 +135,13 @@ async function handler(ctx) {
 
                 if (data && data.text) {
                     item.mblog.text = data.text;
-                    item.mblog.created_at = parseDate(data.created_at);
+                    item.mblog.created_at = weibo2Utils.parseCreatedAt(data.created_at);
                     item.mblog.pics = data.pics;
                     if (retweeted_status && data.retweeted_status) {
                         retweeted_status.created_at = data.retweeted_status.created_at;
                     }
                 } else {
-                    item.mblog.created_at = timezone(created_at, +8);
+                    item.mblog.created_at = weibo2Utils.parseCreatedAt(created_at);
                 }
 
                 const retweet = retweeted_status;
@@ -179,10 +178,10 @@ async function handler(ctx) {
     const pinnedItems = resultItems.filter((item) => item.isPinned);
     const ordinaryItems = resultItems.filter((item) => !item.isPinned);
     if (pinnedItems.length > 0 && ordinaryItems.length > 0) {
-        const earliestOrdinaryPostTime = Math.min(...ordinaryItems.map((i) => i.pubDate).filter(Boolean));
+        const earliestOrdinaryPostTime = Math.min(...ordinaryItems.map((i) => toInstant(i.pubDate)?.epochMilliseconds ?? Infinity));
         resultItems = ordinaryItems;
         for (const item of pinnedItems) {
-            if (item.pubDate > earliestOrdinaryPostTime) {
+            if ((toInstant(item.pubDate)?.epochMilliseconds ?? 0) > earliestOrdinaryPostTime) {
                 resultItems.unshift(item);
             }
         }

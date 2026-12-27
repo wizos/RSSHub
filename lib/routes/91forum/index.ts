@@ -1,11 +1,10 @@
 import { load } from 'cheerio';
 
-import type { Route } from '@/types';
+import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import decodeEmails from '@/utils/decode-utils';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
-import timezone from '@/utils/timezone';
+import { parseDate } from '@/utils/time';
 
 export const route: Route = {
     path: '/:id?/:filter?/:orderby?',
@@ -43,18 +42,18 @@ async function handler(ctx) {
     let items = $('[id^=normalthread]')
         .toArray()
         .slice(0, limit)
-        .map((item) => {
-            item = $(item);
+        .map((node): DataItem & { link: string } => {
+            const item = $(node);
 
             const a = item.find('[id^=thread_] > a').first();
-            const path = a.attr('href').replace('&extra=page%3D1%26amp%3Borderby%3Ddateline', '').replace('&extra=page%3D1%26amp%3Borderby%3Dlastpost', '').replace('&extra=page%3D1%26amp%3Borderby%3Dhearts', '');
+            const path = a.attr('href')?.replace('&extra=page%3D1%26amp%3Borderby%3Ddateline', '').replace('&extra=page%3D1%26amp%3Borderby%3Dlastpost', '').replace('&extra=page%3D1%26amp%3Borderby%3Dhearts', '');
 
             const author = item.find('.author > cite > a').first();
 
             return {
                 title: a.text().trim(),
                 link: `${rootUrl}/${path}`,
-                author: author.text().trim()
+                author: author.text().trim(),
             };
         });
 
@@ -71,7 +70,7 @@ async function handler(ctx) {
                 const dateEm = $('.authorinfo > em[id^=authorposton]').first();
                 const dateSpan = dateEm.find('span').first();
                 const dateText = (dateSpan.length ? dateSpan.attr('title') : dateEm.text().replace('发表于', '').trim()) ?? '';
-                item.pubDate = timezone(parseDate(dateText), +8);
+                item.pubDate = parseDate(dateText, 8);
 
                 const content = $('#postlist > div:nth-child(1) td[id^=postmessage_], #postlist > div:nth-child(1) .attachimg, #postlist > div:nth-child(1) div.locked, #wrap div.postbox > div.alert_error')
                     .toArray()

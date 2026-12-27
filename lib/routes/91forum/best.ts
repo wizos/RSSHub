@@ -1,11 +1,10 @@
 import { load } from 'cheerio';
 
-import type { Route } from '@/types';
+import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import decodeEmails from '@/utils/decode-utils';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
-import timezone from '@/utils/timezone';
+import { parseDate } from '@/utils/time';
 
 export const route: Route = {
     path: '/best',
@@ -37,11 +36,12 @@ async function handler(ctx) {
     let items = $('div.forumlist > table > tbody > tr > td:nth-child(1) > table > tbody > tr > td > div > a')
         .toArray()
         .slice(0, limit)
-        .map((item) => {
+        .map((item): DataItem & { link: string } => {
             const el = $(item);
             const path = el.attr('href');
 
             return {
+                title: el.text(),
                 link: `${rootUrl}/${path}`,
             };
         });
@@ -90,7 +90,7 @@ async function handler(ctx) {
 
                 item.title = title;
                 item.author = author;
-                item.pubDate = timezone(parseDate(dateText), +8);
+                item.pubDate = parseDate(dateText, 8);
                 item.description = decodeEmails($('body').html());
 
                 return item;

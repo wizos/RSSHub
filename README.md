@@ -16,15 +16,24 @@
 
 <table>
 <tr>
-<td align="center" width="50%">
-<a href="https://sx.org/?c=p9gKCb"><img src="https://github.com/user-attachments/assets/801b4587-f6fe-41f3-8538-c656c0eb2910" alt="SX.org proxies for RSSHub" width="419"></a>
-<br>
-<a href="https://sx.org/?c=p9gKCb">SX.org</a> proxies fit well with RSSHub's proxy configuration and self-hosted RSS workflows. Use promo code <code>RSShub3gb</code> to get a free trial period for RSSHub users.
-</td>
-<td align="center" width="50%">
+<td align="center" valign="top" colspan="2">
 <a href="https://folo.is/"><img src="https://github.com/user-attachments/assets/68c66528-8c79-4a8a-8e43-ade7d936ab80" alt="Folo" width="419"></a>
 <br>
 RSSHub pairs especially well with <a href="https://folo.is/">Folo</a>, an AI RSS reader for feed discovery and modern reading workflows. The project is also open source on <a href="https://github.com/RSSNext/Folo">GitHub</a>.
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" colspan="2">
+<a href="https://www.thordata.com/?ls=RSSHub&lk=RSSHub"><img src="https://docs.rsshub.app/img/sponsors/thordata.png" alt="Thordata" width="419"></a>
+<br>
+<a href="https://www.thordata.com/?ls=RSSHub&lk=RSSHub">Thordata</a> offers residential proxies for self-hosted RSSHub instances and a Web Scraping API for custom data collection. <a href="https://www.thordata.com/?ls=RSSHub&lk=RSSHub">Get 10% off select residential proxy starter plans</a> with code <code>RSSHUB10</code>.
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" colspan="2">
+<a href="https://everyinfra.com/app?ref=rsshub"><img src="https://docs.rsshub.app/img/sponsors/everyinfra.png" alt="EveryInfra" width="419"></a>
+<br>
+<a href="https://everyinfra.com/app?ref=rsshub">EveryInfra</a> provides zero-maintenance structured data APIs and Hosted MCP across 138 platforms (1,142 live endpoints &amp; 17 AI search tools) — Xiaohongshu, X, YouTube, TikTok, Bilibili, Reddit, Telegram, and more, with zero cookies or local browsers to manage. Pay-as-you-go USD starts at $0.56/1K calls with a $0/mo floor — <a href="https://everyinfra.com/app?ref=rsshub">get an API key</a> or <a href="https://everyinfra.com/en/docs?ref=rsshub">browse docs</a>.
 </td>
 </tr>
 </table>
@@ -53,6 +62,10 @@ We welcome all pull requests. Suggestions and feedback are also welcomed [here](
 Refer to [Quick Start](https://docs.rsshub.app/joinus/)
 
 ## Deployment
+
+Deploy RSSHub with a single click on Hostinger – pre-configured and ready to run
+
+[![Deploy on Hostinger](https://assets.hostinger.com/vps/deploy.svg)](https://www.hostg.xyz/aff_c?offer_id=48&aff_id=244128&url_id=6824)
 
 Refer to [Deployment](https://docs.rsshub.app/deploy/)
 

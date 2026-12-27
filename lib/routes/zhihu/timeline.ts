@@ -2,9 +2,14 @@ import { config } from '@/config';
 import ConfigNotFoundError from '@/errors/types/config-not-found';
 import type { Route } from '@/types';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/parse-date';
+import { getRouteLimit } from '@/utils/route-limit';
+import { parseDate } from '@/utils/time';
 
 import { processImage } from './utils';
+
+interface ContentBlock {
+    content?: string;
+}
 
 export const route: Route = {
     path: '/timeline',
@@ -45,7 +50,7 @@ async function handler(ctx) {
         },
         searchParams: {
             desktop: true,
-            limit: ctx.req.query('limit') ? Number.parseInt(ctx.req.query('limit')) : 15,
+            limit: getRouteLimit(ctx, 15),
         },
     });
     const feeds = response.data.data;
@@ -86,16 +91,14 @@ async function handler(ctx) {
         }
         return actors.map((e) => e.name).join(', ');
     };
-
-    const getContent = (content) => {
+    const getContent = (content: string | ContentBlock[] | undefined) => {
         if (!content || !Array.isArray(content)) {
             return content;
         }
-        // content can be a string or an array of objects
         return (
             content
                 .map((e) => e.content)
-                .filter((e) => !!e && typeof e === 'string')
+                .filter(Boolean)
                 // some content may not be wrapped in tag, it will cause error when parsing
                 .map((e) => `<div>${e}</div>`)
                 .join('')
@@ -131,7 +134,8 @@ async function handler(ctx) {
                               .map((e) => `<a href="${e.link}"><b>${e.title}</b></a><br><p>${e.description}</p><br>`)
                               .join('')
                         : '';
-                const pubDate = e.list && Array.isArray(e.list) && e.list.length > 0 ? parseDate(e.list[0].updated_time * 1000) : new Date();
+                const updatedTime = Array.isArray(e.list) ? e.list[0]?.updated_time : undefined;
+                const pubDate = isNullish(updatedTime) || updatedTime === '' ? undefined : parseDate(updatedTime * 1000);
                 const guid = e.link;
                 return {
                     title,
@@ -149,4 +153,12 @@ async function handler(ctx) {
         link: 'https://www.zhihu.com/follow',
         item: out,
     };
+}
+function isNullish(value: unknown): value is null | undefined {
+    return isOneOf(value, [null, undefined]);
+}
+
+function isOneOf<const T>(value: unknown, values: readonly T[]): value is T {
+    const candidates: readonly unknown[] = values;
+    return candidates.includes(value);
 }
