@@ -672,6 +672,15 @@ export default {
     "routes": {
       "/:id?": {
         "path": "/:id?",
+        "radar": [
+          {
+            "source": [
+              "hjd2048.com/2048/thread.php?fid=:id",
+              "hjd2048.com/2048/thread.php?fid-:id.html",
+              "hjd2048.com/thread.php?fid-:id.html"
+            ]
+          }
+        ],
         "categories": [
           "multimedia"
         ],
@@ -1234,6 +1243,13 @@ export default {
     "routes": {
       "/:fid/:type?": {
         "path": "/:fid/:type?",
+        "radar": [
+          {
+            "source": [
+              "9k1024.com/pw/thread.php?fid=:fid"
+            ]
+          }
+        ],
         "name": "板块",
         "maintainers": [
           "wizos"
@@ -2190,6 +2206,14 @@ export default {
     "routes": {
       "/:fid/:type?": {
         "path": "/:fid/:type?",
+        "radar": [
+          {
+            "source": [
+              "hjd2048.com/2048/thread.php?fid=:fid",
+              "hjd2048.com/2048/thread.php?fid-:fid.html"
+            ]
+          }
+        ],
         "categories": [
           "bbs"
         ],
@@ -22123,6 +22147,13 @@ export default {
     "routes": {
       "/profile/:handle/feed/:space/:routeParams?": {
         "path": "/profile/:handle/feed/:space/:routeParams?",
+        "radar": [
+          {
+            "source": [
+              "bsky.app/profile/:handle/feed/:space"
+            ]
+          }
+        ],
         "categories": [
           "social-media"
         ],
@@ -22149,6 +22180,13 @@ export default {
       },
       "/keyword/:keyword": {
         "path": "/keyword/:keyword",
+        "radar": [
+          {
+            "source": [
+              "bsky.app/search?q=:keyword"
+            ]
+          }
+        ],
         "categories": [
           "social-media"
         ],
@@ -96031,6 +96069,14 @@ export default {
     "routes": {
       "/latest": {
         "path": "/latest",
+        "radar": [
+          {
+            "source": [
+              "linux.do/",
+              "linux.do/latest"
+            ]
+          }
+        ],
         "categories": [
           "bbs"
         ],
@@ -136546,7 +136592,7 @@ export default {
               "www.sex8.cc/forum.php?mod=forumdisplay&fid=:fid",
               "www.sex8.cc/"
             ],
-            "target": "/:fid?"
+            "target": "/forum/:fid?"
           }
         ],
         "features": {
@@ -149947,6 +149993,18 @@ export default {
     "routes": {
       "/:id/:type?/:search?": {
         "path": "/:id/:type?/:search?",
+        "radar": [
+          {
+            "source": [
+              "t66y.com/thread0806.php?fid=:id"
+            ]
+          },
+          {
+            "source": [
+              "www.t66y.com/thread0806.php?fid=:id"
+            ]
+          }
+        ],
         "categories": [
           "multimedia"
         ],
@@ -149976,6 +150034,14 @@ export default {
       },
       "/post/:tid": {
         "path": "/post/:tid",
+        "radar": [
+          {
+            "source": [
+              "t66y.com/read.php?tid=:tid",
+              "t66y.com/htm_data/:board/:date/:tid.html"
+            ]
+          }
+        ],
         "categories": [
           "multimedia"
         ],
@@ -166198,6 +166264,13 @@ export default {
     "routes": {
       "/container/:containerid/:routeParams?": {
         "path": "/container/:containerid/:routeParams?",
+        "radar": [
+          {
+            "source": [
+              "m.weibo.cn/p/:containerid"
+            ]
+          }
+        ],
         "categories": [
           "social-media"
         ],
@@ -166271,6 +166344,13 @@ export default {
       },
       "/keyword/:keyword/:routeParams?": {
         "path": "/keyword/:keyword/:routeParams?",
+        "radar": [
+          {
+            "source": [
+              "s.weibo.com/weibo?q=:keyword"
+            ]
+          }
+        ],
         "categories": [
           "social-media"
         ],
@@ -169722,6 +169802,13 @@ export default {
     "routes": {
       "/internal": {
         "path": "/internal",
+        "radar": [
+          {
+            "source": [
+              "xinquji.com/"
+            ]
+          }
+        ],
         "name": "今日国内最佳",
         "maintainers": [
           "wizos"
@@ -169732,6 +169819,13 @@ export default {
       },
       "/today": {
         "path": "/today",
+        "radar": [
+          {
+            "source": [
+              "xinquji.com/"
+            ]
+          }
+        ],
         "name": "今日最佳",
         "maintainers": [
           "wizos"
@@ -173852,6 +173946,13 @@ export default {
     "routes": {
       "/:fid/:tid?": {
         "path": "/:fid/:tid?",
+        "radar": [
+          {
+            "source": [
+              "thlbbs.cc/forum-:fid-:page.htm"
+            ]
+          }
+        ],
         "name": "板块",
         "maintainers": [
           "wizos"
@@ -175966,6 +176067,13 @@ export default {
       },
       "/feed": {
         "path": "/feed",
+        "radar": [
+          {
+            "source": [
+              "www.zhihu.com/"
+            ]
+          }
+        ],
         "categories": [
           "social-media"
         ],

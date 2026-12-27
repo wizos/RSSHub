@@ -149,6 +149,30 @@
       }
     ]
   },
+  "hjd2048.com": {
+    "_name": "2048 核基地",
+    ".": [
+      {
+        "title": "论坛",
+        "docs": "https://docs.rsshub.app/routes/2048",
+        "source": [
+          "/2048/thread.php?fid=:id",
+          "/2048/thread.php?fid-:id.html",
+          "/thread.php?fid-:id.html"
+        ],
+        "target": "/2048/:id?"
+      },
+      {
+        "title": "板块",
+        "docs": "https://docs.rsshub.app/routes/2048hjd",
+        "source": [
+          "/2048/thread.php?fid=:fid",
+          "/2048/thread.php?fid-:fid.html"
+        ],
+        "target": "/2048hjd/:fid/:type?"
+      }
+    ]
+  },
   "4399.com": {
     "_name": "4399",
     "my": [
@@ -270,6 +294,19 @@
           "/:category"
         ],
         "target": "/10000link/info/:category?/:id?"
+      }
+    ]
+  },
+  "9k1024.com": {
+    "_name": "1024hgc",
+    ".": [
+      {
+        "title": "板块",
+        "docs": "https://docs.rsshub.app/routes/1024hgc",
+        "source": [
+          "/pw/thread.php?fid=:fid"
+        ],
+        "target": "/1024hgc/:fid/:type?"
       }
     ]
   },
@@ -8509,6 +8546,22 @@
   "bsky.app": {
     "_name": "Bluesky (bsky)",
     ".": [
+      {
+        "title": "Feeds",
+        "docs": "https://docs.rsshub.app/routes/bsky",
+        "source": [
+          "/profile/:handle/feed/:space"
+        ],
+        "target": "/bsky/profile/:handle/feed/:space/:routeParams?"
+      },
+      {
+        "title": "Keywords",
+        "docs": "https://docs.rsshub.app/routes/bsky",
+        "source": [
+          "/search?q=:keyword"
+        ],
+        "target": "/bsky/keyword/:keyword"
+      },
       {
         "title": "Post",
         "docs": "https://docs.rsshub.app/routes/bsky",
@@ -36424,6 +36477,20 @@
       }
     ]
   },
+  "linux.do": {
+    "_name": "LINUX DO",
+    ".": [
+      {
+        "title": "最新话题",
+        "docs": "https://docs.rsshub.app/routes/linuxdo",
+        "source": [
+          "/",
+          "/latest"
+        ],
+        "target": "/linuxdo/latest"
+      }
+    ]
+  },
   "liquid.ai": {
     "_name": "Liquid AI",
     "www": [
@@ -50870,7 +50937,7 @@
           "/forum.php?mod=forumdisplay&fid=:fid",
           "/"
         ],
-        "target": "/sex8/:fid?"
+        "target": "/sex8/forum/:fid?"
       }
     ]
   },
@@ -55482,6 +55549,23 @@
     "_name": "草榴社区",
     ".": [
       {
+        "title": "分区帖子",
+        "docs": "https://docs.rsshub.app/routes/t66y",
+        "source": [
+          "/thread0806.php?fid=:id"
+        ],
+        "target": "/t66y/:id/:type?/:search?"
+      },
+      {
+        "title": "帖子跟踪",
+        "docs": "https://docs.rsshub.app/routes/t66y",
+        "source": [
+          "/read.php?tid=:tid",
+          "/htm_data/:board/:date/:tid.html"
+        ],
+        "target": "/t66y/post/:tid"
+      },
+      {
         "title": "用户主题",
         "docs": "https://docs.rsshub.app/routes/t66y",
         "source": [
@@ -55489,6 +55573,16 @@
           "/@:username"
         ],
         "target": "/t66y/user/:username"
+      }
+    ],
+    "www": [
+      {
+        "title": "分区帖子",
+        "docs": "https://docs.rsshub.app/routes/t66y",
+        "source": [
+          "/thread0806.php?fid=:id"
+        ],
+        "target": "/t66y/:id/:type?/:search?"
       }
     ]
   },
@@ -61243,6 +61337,14 @@
           "/top/summary"
         ],
         "target": "/weibo/search/hot/:fulltext?"
+      },
+      {
+        "title": "关键词 (逆向 API)",
+        "docs": "https://docs.rsshub.app/routes/weibo2",
+        "source": [
+          "/weibo?q=:keyword"
+        ],
+        "target": "/weibo2/keyword/:keyword/:routeParams?"
       }
     ],
     "www": [
@@ -61276,6 +61378,14 @@
           "/profile/:uid"
         ],
         "target": "/weibo/user/:uid"
+      },
+      {
+        "title": "容器时间线 (逆向 API)",
+        "docs": "https://docs.rsshub.app/routes/weibo2",
+        "source": [
+          "/p/:containerid"
+        ],
+        "target": "/weibo2/container/:containerid/:routeParams?"
       },
       {
         "title": "博主 (逆向 API)",
@@ -62093,6 +62203,27 @@
           "/"
         ],
         "target": "/xidian/gr/:category?"
+      }
+    ]
+  },
+  "xinquji.com": {
+    "_name": "xinquji",
+    ".": [
+      {
+        "title": "今日国内最佳",
+        "docs": "https://docs.rsshub.app/routes/xinquji",
+        "source": [
+          "/"
+        ],
+        "target": "/xinquji/internal"
+      },
+      {
+        "title": "今日最佳",
+        "docs": "https://docs.rsshub.app/routes/xinquji",
+        "source": [
+          "/"
+        ],
+        "target": "/xinquji/today"
       }
     ]
   },
@@ -63031,6 +63162,19 @@
       }
     ]
   },
+  "thlbbs.cc": {
+    "_name": "ypllt",
+    ".": [
+      {
+        "title": "板块",
+        "docs": "https://docs.rsshub.app/routes/ypllt",
+        "source": [
+          "/forum-:fid-:page.htm"
+        ],
+        "target": "/ypllt/:fid/:tid?"
+      }
+    ]
+  },
   "yuancheng.work": {
     "_name": "远程.work",
     ".": [
@@ -63481,6 +63625,14 @@
           "/collection/:id"
         ],
         "target": "/zhihu2/collection/:id"
+      },
+      {
+        "title": "首页推荐",
+        "docs": "https://docs.rsshub.app/routes/zhihu2",
+        "source": [
+          "/"
+        ],
+        "target": "/zhihu2/feed"
       },
       {
         "title": "问题",
