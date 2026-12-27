@@ -2186,6 +2186,40 @@ export default {
     "url": "www.2023game.com",
     "lang": "zh-CN"
   },
+  "2048hjd": {
+    "routes": {
+      "/:fid/:type?": {
+        "path": "/:fid/:type?",
+        "categories": [
+          "bbs"
+        ],
+        "example": "/2048hjd/135",
+        "parameters": {
+          "fid": "板块数字 ID",
+          "type": "可选的订阅标题标签"
+        },
+        "features": {
+          "requireConfig": false,
+          "requirePuppeteer": false,
+          "antiCrawler": true,
+          "supportBT": true,
+          "supportPodcast": false,
+          "supportScihub": false,
+          "nsfw": true
+        },
+        "name": "板块",
+        "maintainers": [
+          "wizos"
+        ],
+        "location": "index.ts",
+        "module": () => import('@/routes/2048hjd/index.ts')
+      }
+    },
+    "apiRoutes": {},
+    "name": "人人为我论坛",
+    "url": "hjd2048.com",
+    "lang": "zh-CN"
+  },
   "21caijing": {
     "routes": {
       "/channel/:name{.+}?": {
@@ -95993,6 +96027,36 @@ export default {
     "url": "linovelib.com",
     "lang": "zh-CN"
   },
+  "linuxdo": {
+    "routes": {
+      "/latest": {
+        "path": "/latest",
+        "categories": [
+          "bbs"
+        ],
+        "example": "/linuxdo/latest",
+        "features": {
+          "requireConfig": false,
+          "requirePuppeteer": false,
+          "antiCrawler": true,
+          "supportBT": false,
+          "supportPodcast": false,
+          "supportScihub": false
+        },
+        "name": "最新话题",
+        "maintainers": [
+          "wizos"
+        ],
+        "description": "优先读取官方 RSS，无法读取时通过 markdown.new 获取公开订阅源。",
+        "location": "latest.ts",
+        "module": () => import('@/routes/linuxdo/latest.ts')
+      }
+    },
+    "apiRoutes": {},
+    "name": "LINUX DO",
+    "url": "linux.do",
+    "lang": "zh-CN"
+  },
   "liquidai": {
     "routes": {
       "/blog": {
@@ -176024,7 +176088,7 @@ export default {
     "apiRoutes": {},
     "name": "知乎 (Android API)",
     "url": "www.zhihu.com",
-    "description": "::: tip\n使用知乎 Android 客户端 OAuth API，无需 `x-zse-96` 签名。需要设置环境变量 `ZHIHU_ACCESS_TOKEN` 或 `ZHIHU_REFRESH_TOKEN`。\n\n- 优先使用 `ZHIHU_ACCESS_TOKEN`（可直接使用）\n- 若只配置 `ZHIHU_REFRESH_TOKEN`，将自动刷新获取 access\\_token\n- 获取方式：从已登录的知乎 Android 客户端中提取（需 root 设备）\n\n:::",
+    "description": "::: tip\n使用知乎 Android 客户端 OAuth API，无需 `x-zse-96` 签名。需要设置环境变量 `ZHIHU_ACCESS_TOKEN` 或 `ZHIHU_REFRESH_TOKEN`。\n\n- 优先使用 `ZHIHU_ACCESS_TOKEN`（可直接使用）\n- 若只配置 `ZHIHU_REFRESH_TOKEN`，将自动刷新获取 access_token\n- 获取方式：从已登录的知乎 Android 客户端中提取（需 root 设备）\n\n:::",
     "lang": "zh-CN"
   },
   "zhimap": {

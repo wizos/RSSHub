@@ -50,6 +50,7 @@ export type RoutePath =
   | `/1x/:category{.+}?`
   | `/2023game/:category?/:tab?`
   | `/2048/:id?`
+  | `/2048hjd/:fid/:type?`
   | `/21caijing/channel/:name{.+}?`
   | `/2cycd/:fid/:sort?`
   | `/30secondsofcode/category/:category?/:subCategory?`
@@ -2173,6 +2174,7 @@ export type RoutePath =
   | `/linkresearcher/:params`
   | `/linovelib/novel/:id`
   | `/linovelib/volume/:id`
+  | `/linuxdo/latest`
   | `/liquidai/blog`
   | `/liquipedia/counterstrike/matches/:team`
   | `/liquipedia/dota2/matches/:id`

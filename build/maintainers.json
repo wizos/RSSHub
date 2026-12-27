@@ -171,6 +171,9 @@
   "/2023game/:category?/:tab?": [
     "xzzpig"
   ],
+  "/2048hjd/:fid/:type?": [
+    "wizos"
+  ],
   "/21caijing/channel/:name{.+}?": [
     "nczitzk"
   ],
@@ -6918,6 +6921,9 @@
   ],
   "/linovelib/volume/:id": [
     "rkscv"
+  ],
+  "/linuxdo/latest": [
+    "wizos"
   ],
   "/liquidai/blog": [
     "ljh12138164"
