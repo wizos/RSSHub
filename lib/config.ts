@@ -2,6 +2,7 @@ import 'dotenv/config';
 
 import { ofetch } from 'ofetch';
 
+import { defaultUserAgent } from '@/utils/default-user-agent';
 import type { HostRateLimits } from '@/utils/host-rate-limit';
 import { parseHostRateLimits } from '@/utils/host-rate-limit';
 
@@ -871,7 +872,7 @@ const calculateValue = () => {
         requestAutoSelectFamily: envs.REQUEST_AUTO_SELECT_FAMILY === undefined ? undefined : toBoolean(envs.REQUEST_AUTO_SELECT_FAMILY, false),
         requestMaxPerSecond: toInt(envs.REQUEST_MAX_PER_SECOND, 10), // Requests that one process sends in a second, to all hosts together
         requestRateLimits: parseHostRateLimits(envs.REQUEST_RATE_LIMITS),
-        ua: envs.UA || (toBoolean(envs.NO_RANDOM_UA, false) ? TRUE_UA : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36'),
+        ua: envs.UA || (toBoolean(envs.NO_RANDOM_UA, false) ? TRUE_UA : defaultUserAgent),
         isDefaultUA: !envs.UA && !toBoolean(envs.NO_RANDOM_UA, false),
         trueUA: TRUE_UA,
         allowOrigin: envs.ALLOW_ORIGIN,

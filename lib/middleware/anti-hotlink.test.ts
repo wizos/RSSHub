@@ -43,7 +43,7 @@ const expects = {
                 `<a href="https://mock.com/DIYgod/RSSHub"></a>
 <img src="https://mock.com/DIYgod/RSSHub.jpg" referrerpolicy="no-referrer">`,
             ],
-            desc: '<img src="http://mock.com/DIYgod/DIYgod/RSSHub"> - Powered by RSSHub',
+            desc: '<img src="http://mock.com/DIYgod/DIYgod/RSSHub">',
         },
         processed: {
             items: [
@@ -61,7 +61,7 @@ const expects = {
                 `<a href="https://mock.com/DIYgod/RSSHub"></a>
 <img src="https://i3.wp.com/mock.com/DIYgod/RSSHub.jpg" referrerpolicy="no-referrer">`,
             ],
-            desc: '<img src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"> - Powered by RSSHub',
+            desc: '<img src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub">',
         },
         urlencoded: {
             items: [
@@ -79,7 +79,7 @@ const expects = {
                 `<a href="https://mock.com/DIYgod/RSSHub"></a>
 <img src="https://images.weserv.nl?url=https%3A%2F%2Fmock.com%2FDIYgod%2FRSSHub.jpg" referrerpolicy="no-referrer">`,
             ],
-            desc: '<img src="https://images.weserv.nl?url=http%3A%2F%2Fmock.com%2FDIYgod%2FDIYgod%2FRSSHub"> - Powered by RSSHub',
+            desc: '<img src="https://images.weserv.nl?url=http%3A%2F%2Fmock.com%2FDIYgod%2FDIYgod%2FRSSHub">',
         },
     },
     multimedia: {
@@ -94,7 +94,7 @@ const expects = {
 <audio src="https://mock.com/DIYgod/RSSHub.mp3"></audio>
 <iframe src="https://mock.com/DIYgod/RSSHub.html" referrerpolicy="no-referrer"></iframe>`,
             ],
-            desc: '<video src="http://mock.com/DIYgod/DIYgod/RSSHub"></video> - Powered by RSSHub',
+            desc: '<video src="http://mock.com/DIYgod/DIYgod/RSSHub"></video>',
         },
         relayed: {
             items: [
@@ -107,7 +107,7 @@ const expects = {
 <audio src="https://i3.wp.com/mock.com/DIYgod/RSSHub.mp3"></audio>
 <iframe src="https://mock.com/DIYgod/RSSHub.html" referrerpolicy="no-referrer"></iframe>`,
             ],
-            desc: '<video src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"></video> - Powered by RSSHub',
+            desc: '<video src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"></video>',
         },
         partlyRelayed: {
             items: [
@@ -120,7 +120,7 @@ const expects = {
 <audio src="https://i3.wp.com/mock.com/DIYgod/RSSHub.mp3"></audio>
 <iframe src="https://mock.com/DIYgod/RSSHub.html" referrerpolicy="no-referrer"></iframe>`,
             ],
-            desc: '<video src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"></video> - Powered by RSSHub',
+            desc: '<video src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"></video>',
         },
     },
     extraComplicated: {
@@ -152,7 +152,7 @@ const expects = {
                 url: 'https://mock.com/DIYgod/RSSHub.png',
                 title: 'Test complicated',
             },
-            description: '<img src="http://mock.com/DIYgod/DIYgod/RSSHub"> - Powered by RSSHub',
+            description: '<img src="http://mock.com/DIYgod/DIYgod/RSSHub">',
         },
         processed: {
             items: [
@@ -182,7 +182,7 @@ const expects = {
                 url: 'https://i3.wp.com/mock.com/DIYgod/RSSHub.png',
                 title: 'Test complicated',
             },
-            description: '<img src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"> - Powered by RSSHub',
+            description: '<img src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub">',
         },
         urlencoded: {
             items: [
@@ -212,7 +212,7 @@ const expects = {
                 url: 'https://images.weserv.nl?url=https%3A%2F%2Fmock.com%2FDIYgod%2FRSSHub.png',
                 title: 'Test complicated',
             },
-            description: '<img src="https://images.weserv.nl?url=http%3A%2F%2Fmock.com%2FDIYgod%2FDIYgod%2FRSSHub"> - Powered by RSSHub',
+            description: '<img src="https://images.weserv.nl?url=http%3A%2F%2Fmock.com%2FDIYgod%2FDIYgod%2FRSSHub">',
         },
     },
     extraMultimedia: {
@@ -230,7 +230,7 @@ const expects = {
                     },
                 },
             ],
-            description: '<video src="http://mock.com/DIYgod/DIYgod/RSSHub"></video> - Powered by RSSHub',
+            description: '<video src="http://mock.com/DIYgod/DIYgod/RSSHub"></video>',
         },
         relayed: {
             items: [
@@ -246,7 +246,7 @@ const expects = {
                     },
                 },
             ],
-            description: '<video src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"></video> - Powered by RSSHub',
+            description: '<video src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"></video>',
         },
         partlyRelayed: {
             items: [
@@ -262,7 +262,7 @@ const expects = {
                     },
                 },
             ],
-            description: '<video src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"></video> - Powered by RSSHub',
+            description: '<video src="https://i3.wp.com/mock.com/DIYgod/DIYgod/RSSHub"></video>',
         },
     },
 };

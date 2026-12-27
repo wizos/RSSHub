@@ -20,7 +20,13 @@ const OAUTH = {
     appId: '1355',
 };
 
-function buildHeaders(accessToken: string, extraHeaders?: Record<string, string>): Record<string, string> {
+type SignedHeaders = {
+    'x-zse-93': string;
+    'x-zse-96': string;
+    Cookie?: string;
+};
+
+function buildHeaders(accessToken: string, extraHeaders?: SignedHeaders) {
     return {
         Authorization: `Bearer ${accessToken}`,
         'User-Agent': `ZhihuHybrid ${APP_VERSION} (Android 14;Google Pixel 6) zhihu`,
@@ -82,7 +88,7 @@ async function refreshAccessToken(refreshToken: string): Promise<string> {
     throw new Error('Failed to refresh access_token');
 }
 
-export async function getAccessToken(): Promise<string> {
+async function getAccessToken(): Promise<string> {
     if (config.zhihu2?.accessToken) {
         return config.zhihu2.accessToken;
     }
@@ -118,7 +124,7 @@ async function getSignedHeaders(accessToken: string, apiPath: string): Promise<R
     const f = `${xzse93}+${apiPath}+${dc0}`;
     const xzse96 = '2.0_' + g_encrypt(md5(f));
 
-    const extraHeaders: Record<string, string> = {
+    const extraHeaders: SignedHeaders = {
         'x-zse-93': xzse93,
         'x-zse-96': xzse96,
     };

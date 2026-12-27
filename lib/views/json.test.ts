@@ -45,7 +45,7 @@ describe('JSON view', () => {
         expect(feed.title).toBe('JSON Feed');
         expect(feed.home_page_url).toBe('https://example.com');
         expect(feed.feed_url).toBe('https://example.com/feed.json');
-        expect(feed.description).toBe('JSON Description - Powered by RSSHub');
+        expect(feed.description).toBe('JSON Description');
         expect(feed.authors).toEqual([{ name: 'Feed Author' }]);
         expect(feed.items).toHaveLength(1);
         expect(feed.items[0]).toMatchObject({

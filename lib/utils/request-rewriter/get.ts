@@ -56,7 +56,7 @@ const getWrappedGet = <T extends Get>(origin: T): T => {
 
         // ua
         if (config.isDefaultUA || options.headerGeneratorOptions) {
-            const generatedHeaders = generateHeaders(options.headerGeneratorOptions);
+            const generatedHeaders = generateHeaders(options.headerGeneratorOptions, config.ua);
 
             if (!headersLowerCaseKeys.has('user-agent')) {
                 options.headers['user-agent'] = generatedHeaders['user-agent'];

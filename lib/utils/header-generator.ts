@@ -1,7 +1,7 @@
 import type { HeaderGeneratorOptions } from 'header-generator';
 import { HeaderGenerator, PRESETS } from 'header-generator';
 
-import { config } from '@/config';
+import { defaultUserAgent } from './default-user-agent';
 
 export { PRESETS } from 'header-generator';
 
@@ -54,7 +54,7 @@ const relaxedGenerator = ({ browserListQuery = '', ...preset }: Partial<HeaderGe
     return new HeaderGenerator(browsers.length ? { ...preset, browsers: [...browsers] } : preset);
 };
 
-export const generateHeaders = (preset: Partial<HeaderGeneratorOptions> = PRESETS.MODERN_MACOS_CHROME) => {
+export const generateHeaders = (preset: Partial<HeaderGeneratorOptions> = PRESETS.MODERN_MACOS_CHROME, fallbackUserAgent = defaultUserAgent) => {
     const cacheKey = JSON.stringify(preset);
     let generator = generatorCache.get(cacheKey);
     if (!generator) {
@@ -63,7 +63,7 @@ export const generateHeaders = (preset: Partial<HeaderGeneratorOptions> = PRESET
         } catch (error) {
             // Some serverless loaders cannot require the ESM build of zod.
             if ((error as NodeJS.ErrnoException)?.code === 'ERR_REQUIRE_ESM') {
-                return { 'user-agent': config.ua } as Record<string, string>;
+                return Object.fromEntries([['user-agent', fallbackUserAgent]]);
             }
             throw error;
         }

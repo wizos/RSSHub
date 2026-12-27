@@ -120,7 +120,7 @@ const wrappedFetch: typeof undici.fetch = async (
 
     // ua
     if (config.isDefaultUA || init?.headerGeneratorOptions) {
-        const generatedHeaders = generateHeaders(init?.headerGeneratorOptions);
+        const generatedHeaders = generateHeaders(init?.headerGeneratorOptions, config.ua);
 
         if (!request.headers.get('user-agent')) {
             request.headers.set('user-agent', generatedHeaders['user-agent']);

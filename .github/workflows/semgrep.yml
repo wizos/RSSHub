@@ -26,14 +26,22 @@ jobs:
             image: returntocorp/semgrep
         if: (github.triggering_actor != 'dependabot[bot]')
         permissions:
+            contents: read
             security-events: write
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - run: semgrep ci --sarif > semgrep.sarif
+            - name: Scan with Semgrep
+              run: |
+                  if [ -n "$SEMGREP_APP_TOKEN" ]; then
+                      semgrep ci --sarif > semgrep.sarif
+                  else
+                      semgrep scan --config p/default --sarif --output semgrep.sarif
+                  fi
+                  test -s semgrep.sarif
               env:
                   SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
             - name: Upload SARIF file for GitHub Advanced Security Dashboard
               uses: github/codeql-action/upload-sarif@v4
               with:
                   sarif_file: semgrep.sarif
-              if: always()
+              if: ${{ !cancelled() && hashFiles('semgrep.sarif') != '' }}
