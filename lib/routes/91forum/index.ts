@@ -97,7 +97,8 @@ async function handler(ctx) {
                 $('[id]').removeAttr('id');
                 $('[class]').removeAttr('class');
 
-                item.description = decodeEmails($('body').html());
+                decodeEmails($);
+                item.description = $('body').html() ?? '';
 
                 return item;
             })

@@ -1,52 +1,25 @@
-const pattern =
-    // Opening tag
-    // $1 = TAG_NAME
-    '<([a-z]+)(?: [^>]*)?' +
-    '(?:' +
-    // href attribute
-    // $2 = /cdn-cgi/l/email-protection#HEX_STRING
-    // $3 = HEX_STRING
-    ' href=[\'"]?(\\/cdn-cgi\\/l\\/email-protection#([a-f0-9]{4,}))' +
-    '|' +
-    // data attribute
-    // $4 = HEX_STRING
-    ' data-cfemail=["\']?([a-f0-9]{4,})' +
-    // Self-closing or innerHTML(disallow child nodes) followed by closing tag
-    // \1 backreference to $1
-    '(?:[^<]*\\/>|[^<]*?<\\/\\1>)' +
-    ')';
+import type { CheerioAPI } from 'cheerio';
 
-const re = new RegExp(pattern, 'gi');
-
-function decode(hexStr) {
-    const key = parseInt(hexStr.substr(0, 2), 16);
-    let email = '';
-
-    // noinspection ES6ConvertVarToLetConst
-    for (let codePoint, i = 2; i < hexStr.length; i += 2) {
-        codePoint = parseInt(hexStr.substr(i, 2), 16) ^ key;
-        email += String.fromCharCode(codePoint);
+function decode(hex: string) {
+    if (!/^(?:[a-f\d]{2}){2,}$/i.test(hex)) {
+        return;
     }
-
-    // noinspection JSDeprecatedSymbols
-    return decodeURIComponent(escape(email));
+    const [key, ...bytes] = Buffer.from(hex, 'hex');
+    return Buffer.from(bytes.map((byte) => byte ^ key)).toString('utf8');
 }
 
-export default function (html) {
-    let match, result;
-
-    re.lastIndex = 0;
-
-    while ((match = re.exec(html)) !== null) {
-        if (match[2] !== undefined) {
-            result = match[0].replace(match[2], 'mailto:' + decode(match[3]));
-        } else {
-            result = decode(match[4]);
+export default function decodeEmails($: CheerioAPI) {
+    const prefix = '/cdn-cgi/l/email-protection#';
+    $('a[href^="/cdn-cgi/l/email-protection#"]').each((_, element) => {
+        const email = decode(element.attribs.href.slice(prefix.length));
+        if (email) {
+            $(element).attr('href', `mailto:${email}`);
         }
-
-        html = html.substr(0, match.index) + result + html.substr(re.lastIndex);
-        re.lastIndex = match.index + result.length - 1;
-    }
-
-    return html;
-};
+    });
+    $('[data-cfemail]').each((_, element) => {
+        const email = decode(element.attribs['data-cfemail']);
+        if (email) {
+            $(element).text(email).removeAttr('data-cfemail');
+        }
+    });
+}

@@ -1,7 +1,6 @@
 import type { Route } from '@/types';
-import { parseDate } from '@/utils/time';
 
-import { apiGet, processImage } from './utils';
+import { apiGet, parseTimestamp, processImage } from './utils';
 
 export const route: Route = {
     path: '/topic/:topicId',
@@ -65,7 +64,7 @@ async function handler(ctx) {
         const t = item.target || {};
         const type = t.type || '';
         let title = t.title || (t.question && t.question.title) || t.name || '';
-        let description = '';
+        let description: string;
         let link = t.url || (t.question ? `https://www.zhihu.com/question/${t.question.id}` : '');
         const author = t.author?.name || '';
 
@@ -105,7 +104,7 @@ async function handler(ctx) {
         return {
             title,
             description,
-            pubDate: parseDate((t.updated_time || t.created_time || 0) * 1000),
+            pubDate: parseTimestamp(t.updated_time || t.created_time),
             link,
             guid: String(t.id || item.id),
             author,

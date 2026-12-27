@@ -4,9 +4,9 @@ import pMap from 'p-map';
 import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
-import { parseDate } from '@/utils/time';
+import { getRouteLimit } from '@/utils/route-limit';
 
-import { baseUrl, parseContent } from './utils';
+import { baseUrl, parseContent, parseTimestamp } from './utils';
 
 export const route: Route = {
     path: '/:id/:type?/:search?',
@@ -71,7 +71,7 @@ async function handler(ctx) {
 
     const { data: res } = await got(url);
     const $ = load(res);
-    const list = $('#ajaxtable > tbody:nth-child(2) .tr3')
+    const candidates = $('#ajaxtable > tbody:nth-child(2) .tr3')
         .not('.tr2.tac')
         .toArray()
         .flatMap((item): DataItem[] => {
@@ -89,31 +89,29 @@ async function handler(ctx) {
                 return [];
             }
             const td3 = element.find('td:nth-child(3)');
-            const tsSpan = td3.find('span[data-timestamp]');
-            const tsRaw = tsSpan.attr('data-timestamp');
-            const tsData = tsSpan.data('timestamp');
-            const tsStr = String(tsRaw ?? tsData ?? '');
+            const timestamp = td3.find('span[data-timestamp]').attr('data-timestamp');
 
             return [
                 {
                     title: `${catalog} ${a.text()}`,
                     link: new URL(href, baseUrl).href,
                     author: td3.find('a').text(),
-                    pubDate: tsStr ? parseDate(tsStr, 'X') : undefined,
+                    pubDate: parseTimestamp(timestamp),
                 },
             ];
         })
-        .filter((item) => item.title && !EXCLUDE_TITLE.test(item.title));
+        .filter((item) => item.title?.trim());
+    const list = candidates.filter((item) => !EXCLUDE_TITLE.test(item.title));
 
     const out = await pMap(
-        list,
+        list.slice(0, getRouteLimit(ctx)),
         async (item) => {
-            const detail = await cache.tryGet(`${item.link}:body:v3`, async () => {
+            const detail = await cache.tryGet(`${item.link}:body:v4`, async () => {
                 const { data: response } = await got(item.link);
 
                 const $detail = load(response);
                 const timestamp = $detail('div.tipad span[data-timestamp]').first().attr('data-timestamp');
-                return { description: parseContent($detail), pubDate: timestamp ? parseDate(timestamp, 'X') : undefined };
+                return { description: parseContent($detail), pubDate: parseTimestamp(timestamp) };
             });
             return { ...item, description: detail.description, pubDate: item.pubDate ?? detail.pubDate };
         },
@@ -124,5 +122,6 @@ async function handler(ctx) {
         title: (isValidType ? `[${$('.t .fn b').text()}] ` : '') + (search ? `[${SEARCH_NAMES[search]}] ` : '') + $('head title').text(),
         link: url.href,
         item: out,
+        allowEmpty: candidates.length > 0 && list.length === 0,
     };
 }

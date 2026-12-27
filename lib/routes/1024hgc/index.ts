@@ -43,6 +43,10 @@ async function handler(ctx) {
         .toArray()
         .slice(0, limit);
 
+    if (!list.length && $('title').text().includes('成语解释')) {
+        throw new Error('9k1024.com redirected to an unrelated page. The original forum address is no longer available.');
+    }
+
     let items = list.map((item): DataItem & { link: string } => {
         const el = $(item);
         const a = el.find('h3 > a');

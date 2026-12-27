@@ -11,7 +11,7 @@ const json = (data: Data) => {
         title: data.title || 'RSSHub',
         home_page_url: data.link || 'https://docs.rsshub.app',
         feed_url: data.feedLink,
-        description: `${data.description || data.title}`,
+        description: data.description || data.title,
         icon: data.image,
         authors: data.author === undefined || Array.isArray(data.author) ? data.author : [{ name: data.author }],
         language: data.language || 'zh-cn',

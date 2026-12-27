@@ -56,7 +56,7 @@ const decodeObfuscatedImg = async (url: string): Promise<string | null> => {
             mime = 'image/webp';
         }
 
-        return `data:${mime};base64,${sliced.toString('base64')}`;
+        return `data:${mime};base64,${sliced.toBase64()}`;
     } catch {
         return null;
     }
@@ -64,7 +64,7 @@ const decodeObfuscatedImg = async (url: string): Promise<string | null> => {
 
 // Process a list of img elements: decode obfuscated images, resolve lazy-load, remove placeholders
 const processImages = async ($: CheerioAPI, imgElements: Element[]) => {
-    const decodePromises: Array<Promise<{ el: Cheerio<Element>; src: string | null }>> = [];
+    const pending: Array<{ el: Cheerio<Element>; url: string }> = [];
 
     for (const image of imgElements) {
         const el = $(image);
@@ -78,7 +78,7 @@ const processImages = async ($: CheerioAPI, imgElements: Element[]) => {
 
         if (dataImgUrl && dataImgUrl.includes('media-server.baihu368.today')) {
             // Collect decode promises for parallel execution
-            decodePromises.push(decodeObfuscatedImg(dataImgUrl).then((src) => ({ el, src })));
+            pending.push({ el, url: dataImgUrl });
         } else {
             el.attr('src', realSrc);
             el.removeAttr('file zoomfile data-imgurl data-oldfile aid inpost onmouseover onclick referrerpolicy id class width height border');
@@ -86,7 +86,7 @@ const processImages = async ($: CheerioAPI, imgElements: Element[]) => {
     }
 
     // Decode all obfuscated images in parallel
-    const results = await Promise.all(decodePromises);
+    const results = await Promise.all(pending.map(async ({ el, url }) => ({ el, src: await decodeObfuscatedImg(url) })));
     for (const { el, src } of results) {
         if (src) {
             el.attr('src', src);
@@ -139,6 +139,10 @@ async function handler(ctx) {
         headers,
     });
     const $ = load(response);
+
+    if (!$('tbody[id^=normalthread]').length && $('a[href^="/mainPage/Text/"]').length) {
+        throw new Error('This site no longer serves the requested Discuz board. Set SEX8_BASE_URL to a compatible forum address.');
+    }
 
     let items = $('tbody[id^=normalthread]')
         .toArray()

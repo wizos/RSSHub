@@ -1,7 +1,6 @@
 import type { Route } from '@/types';
-import { parseDate } from '@/utils/time';
 
-import { apiGet, extractExcerpt, processImage } from './utils';
+import { apiGet, extractExcerpt, parseTimestamp, processImage } from './utils';
 
 export const route: Route = {
     path: '/people/answers/:id',
@@ -55,7 +54,7 @@ async function handler(ctx) {
         return {
             title: extractExcerpt(title, 100) || `回答 ${answerId}`,
             description,
-            pubDate: parseDate(createdTime > 1e12 ? createdTime : createdTime * 1000),
+            pubDate: parseTimestamp(createdTime),
             link,
             guid: String(answerId),
         };

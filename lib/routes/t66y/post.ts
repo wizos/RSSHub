@@ -4,9 +4,8 @@ import type { Context } from 'hono';
 
 import type { Route } from '@/types';
 import ofetch from '@/utils/ofetch';
-import { parseDate } from '@/utils/time';
 
-import { baseUrl, parseContent } from './utils';
+import { baseUrl, parseContent, parseTimestamp } from './utils';
 
 function parseItems(tid: string, $: CheerioAPI) {
     return $('.tr1:nth-child(1)')
@@ -22,7 +21,7 @@ function parseItems(tid: string, $: CheerioAPI) {
                 title: $('head title').text(),
                 description: content,
                 author: $item.find('b .s3').text() || $item.find('b').first().text(),
-                pubDate: parseDate(String(footer.find('span[data-timestamp]').data('timestamp')), 'X'),
+                pubDate: parseTimestamp(footer.find('span[data-timestamp]').attr('data-timestamp')),
                 link: `${baseUrl}/read.php?tid=${tid}${pid ? `&pid=${pid}` : ''}`,
             };
         });

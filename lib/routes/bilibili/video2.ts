@@ -6,7 +6,7 @@ import { ViewType } from '@/types';
 import got from '@/utils/got';
 import { md5 } from '@/utils/hash';
 import logger from '@/utils/logger';
-import { parseDuration } from '@/utils/time';
+import { parseDate, parseDuration } from '@/utils/time';
 
 import utils, { getVideoUrl } from './utils';
 
@@ -97,8 +97,8 @@ function getMixinKey(orig: string): string {
 
 function signWbi(params: Record<string, string | number>, imgKey: string, subKey: string): Record<string, string | number> {
     const mixinKey = getMixinKey(imgKey + subKey);
-    const filtered = Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''));
-    filtered.wts = Math.floor(Date.now() / 1000);
+    const filtered = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== ''));
+    filtered.wts = Math.floor(Temporal.Now.instant().epochMilliseconds / 1000);
     const query = Object.entries(filtered)
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
@@ -115,7 +115,7 @@ async function getWbiKeys(): Promise<[string, string]> {
     });
     const imgUrl = navResponse.data.wbi_img.img_url as string;
     const subUrl = navResponse.data.wbi_img.sub_url as string;
-    return [imgUrl.split('/').pop()!.split('.')[0], subUrl.split('/').pop()!.split('.')[0]];
+    return [imgUrl.split('/').pop()!.split('.', 1)[0], subUrl.split('/').pop()!.split('.', 1)[0]];
 }
 
 /**
@@ -179,15 +179,15 @@ async function handler(ctx: Context) {
     let face: string | undefined;
 
     // 优先使用旧版接口，失败则回退到 WBI 签名接口
-    let items: {
+    let items: Array<{
         title: string;
         description: string;
-        pubDate: string;
+        pubDate: Temporal.Instant | undefined;
         link: string;
         author: string;
         comments?: number;
-        attachments?: { url: string; mime_type: string; duration_in_seconds?: number }[];
-    }[];
+        attachments?: Array<{ url: string; mime_type: string; duration_in_seconds?: number }>;
+    }>;
 
     try {
         const arcListData = await fetchVideoListFromArcList(uid);
@@ -208,7 +208,7 @@ async function handler(ctx: Context) {
                 return {
                     title: v.title,
                     description: utils.renderUGCDescription(embed, pic, '', String(v.aid), undefined, v.bvid),
-                    pubDate: new Date(v.pubdate * 1000).toUTCString(),
+                    pubDate: parseDate(v.pubdate * 1000),
                     link: `https://www.bilibili.com/video/${v.bvid}`,
                     author: name,
                     comments: v.stat.reply,
@@ -241,7 +241,7 @@ async function handler(ctx: Context) {
                 return {
                     title: item.title,
                     description: utils.renderUGCDescription(embed, item.pic, item.description, String(item.aid), undefined, item.bvid),
-                    pubDate: new Date(item.created * 1000).toUTCString(),
+                    pubDate: parseDate(item.created * 1000),
                     link: item.created > bvidTime && item.bvid ? `https://www.bilibili.com/video/${item.bvid}` : `https://www.bilibili.com/video/av${item.aid}`,
                     author: name,
                     comments: item.comment,

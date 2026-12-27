@@ -1,7 +1,6 @@
 import type { Route } from '@/types';
-import { parseDate } from '@/utils/time';
 
-import { apiGet, processImage } from './utils';
+import { apiGet, parseTimestamp, processImage } from './utils';
 
 export const route: Route = {
     path: '/question/:questionId',
@@ -62,7 +61,7 @@ async function handler(ctx) {
         return {
             title: `${author}的回答${excerpt ? '：' + excerpt : ''}`,
             description: `${author}的回答<br/><br/>${processImage(item.content || item.excerpt || '')}`,
-            pubDate: parseDate((item.updated_time || item.created_time || 0) * 1000),
+            pubDate: parseTimestamp(item.updated_time || item.created_time),
             link: item.url || `https://www.zhihu.com/question/${questionId}/answer/${item.id}`,
             guid: String(item.id),
             author,

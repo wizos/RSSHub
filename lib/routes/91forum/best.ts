@@ -91,7 +91,8 @@ async function handler(ctx) {
                 item.title = title;
                 item.author = author;
                 item.pubDate = parseDate(dateText, 8);
-                item.description = decodeEmails($('body').html());
+                decodeEmails($);
+                item.description = $('body').html() ?? '';
 
                 return item;
             })

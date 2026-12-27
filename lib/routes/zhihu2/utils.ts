@@ -6,6 +6,7 @@ import { config } from '@/config';
 import cache from '@/utils/cache';
 import { md5 } from '@/utils/hash';
 import ofetch from '@/utils/ofetch';
+import { parseDate } from '@/utils/time';
 
 import { encrypt as g_encrypt } from '../zhihu/execlib/x-zse-96-v3';
 
@@ -34,7 +35,7 @@ function buildHeaders(accessToken: string, extraHeaders?: Record<string, string>
 }
 
 async function refreshAccessToken(refreshToken: string): Promise<string> {
-    const timestamp = Date.now().toString();
+    const timestamp = String(Temporal.Now.instant().epochMilliseconds);
     const source = 'com.zhihu.android';
     const message = 'refresh_token' + OAUTH.clientId + source + timestamp;
     const signature = crypto.createHmac('sha1', OAUTH.clientSecret).update(message).digest('hex');
@@ -147,12 +148,14 @@ export async function apiGet<T = any>(apiPath: string, params: Record<string, st
 
     const headers = needsSignature(apiPath) ? await getSignedHeaders(accessToken, apiPath) : buildHeaders(accessToken);
 
-    const data = await ofetch(url.toString(), {
+    const data = await ofetch(url.href, {
         headers,
     });
 
     return data;
 }
+
+export const parseTimestamp = (value?: number) => (value ? parseDate(value > 1e12 ? value : value * 1000) : undefined);
 
 const fixImageUrl = (url: string) => url.split('?', 1)[0].replace('_b.jpg', '.jpg').replace('_r.jpg', '.jpg').replace('_720w.jpg', '.jpg');
 
@@ -163,14 +166,15 @@ export const processImage = (content: string) => {
 
     $('a').each((_, elem) => {
         const href = $(elem).attr('href');
-        if (href?.startsWith('http://link.zhihu.com/?target=') || href?.startsWith('https://link.zhihu.com/?target=')) {
-            const url = new URL(href);
-            const target = url.searchParams.get('target') || '';
-            try {
-                $(elem).attr('href', decodeURIComponent(target));
-            } catch {
-                // sometimes the target is not a valid url
-            }
+        if (!href?.startsWith('http://link.zhihu.com/?target=') && !href?.startsWith('https://link.zhihu.com/?target=')) {
+            return;
+        }
+        const url = new URL(href);
+        const target = url.searchParams.get('target') || '';
+        try {
+            $(elem).attr('href', decodeURIComponent(target));
+        } catch {
+            // sometimes the target is not a valid url
         }
     });
 

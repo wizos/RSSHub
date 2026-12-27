@@ -1,6 +1,10 @@
 import type { CheerioAPI } from 'cheerio';
 import { load } from 'cheerio';
 
+import { parseDate } from '@/utils/time';
+
+export const parseTimestamp = (value?: string) => (value ? parseDate(value.replace(/s$/, ''), 'X') : undefined);
+
 export const baseUrl = 'https://www.t66y.com';
 
 const decodeRedirectUrl = (originUrl: string) =>
@@ -41,13 +45,14 @@ export const parseContent = (html: string | CheerioAPI) => {
     content.find('a').each((_, ele) => {
         const $ele = $(ele);
         const href = $ele.attr('href');
-        if (href?.includes('viidii') || href?.includes('redircdn')) {
-            const decodedUrl = decodeRedirectUrl(href);
-            if (decodedUrl.startsWith('https://sendvid.com/embed/')) {
-                $ele.replaceWith($('<iframe></iframe>').attr({ src: decodedUrl, frameborder: '0', allowfullscreen: '' }));
-            } else {
-                $ele.attr('href', decodedUrl);
-            }
+        if (!href?.includes('viidii') && !href?.includes('redircdn')) {
+            return;
+        }
+        const decodedUrl = decodeRedirectUrl(href);
+        if (decodedUrl.startsWith('https://sendvid.com/embed/')) {
+            $ele.replaceWith($('<iframe></iframe>').attr({ src: decodedUrl, frameborder: '0', allowfullscreen: '' }));
+        } else {
+            $ele.attr('href', decodedUrl);
         }
     });
 

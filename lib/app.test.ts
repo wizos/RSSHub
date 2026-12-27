@@ -6,8 +6,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import app from '@/app';
 import { config } from '@/config';
-import { parseContent } from '@/routes/t66y/utils';
+import { parseContent, parseTimestamp } from '@/routes/t66y/utils';
+import weibo2Utils from '@/routes/weibo2/utils';
+import { parseTimestamp as parseZhihuTimestamp } from '@/routes/zhihu2/utils';
 import server from '@/setup.test';
+import decodeEmails from '@/utils/decode-utils';
 import { parseDate } from '@/utils/time';
 
 describe('index', () => {
@@ -53,7 +56,44 @@ describe('route parameters', () => {
     });
 });
 
+it('preserves the Weibo response envelope for card parsing and cookie verification', async () => {
+    const body = { ok: 1, data: { cards: [{ mblog: { id: 1 } }] } };
+    server.use(http.get('https://m.weibo.cn/api/container/getIndex', () => HttpResponse.json(body)));
+    expect((await weibo2Utils.fetchUserTimeline('123', 1, '')).data).toEqual(body);
+    expect((await weibo2Utils.fetchUserProfile('123', '')).data).toEqual(body);
+});
+
+it('normalizes Zhihu timestamps without inventing missing dates', () => {
+    expect(parseZhihuTimestamp(1_700_000_000)?.epochMilliseconds).toBe(1_700_000_000_000);
+    expect(parseZhihuTimestamp(1_700_000_000_000)?.epochMilliseconds).toBe(1_700_000_000_000);
+    expect(parseZhihuTimestamp(0)).toBeUndefined();
+});
+
+it('decodes protected email links and labels as text', () => {
+    const $ = load('<a href="/cdn-cgi/l/email-protection#01604163"><span data-cfemail="01604163"></span></a>');
+    decodeEmails($);
+    expect($('a').attr('href')).toBe('mailto:a@b');
+    expect($('a').text()).toBe('a@b');
+});
+
 describe('t66y content parser', () => {
+    it('accepts seconds with or without an s suffix', () => {
+        expect(parseTimestamp('1700000000s')?.epochMilliseconds).toBe(1_700_000_000_000);
+        expect(parseTimestamp('1700000000')?.epochMilliseconds).toBe(1_700_000_000_000);
+        expect(parseTimestamp(undefined)).toBeUndefined();
+    });
+
+    it('allows an empty feed only when valid threads are filtered out', async () => {
+        server.use(
+            http.get('https://www.t66y.com/thread0806.php', ({ request }) => {
+                const row = new URL(request.url).searchParams.get('fid') === '901' ? '<tr class="tr3"><td class="tal"><h3><a href="/read.php?tid=9">每日动图</a></h3></td></tr>' : '';
+                return HttpResponse.html(`<table id="ajaxtable"><tbody></tbody><tbody>${row}</tbody></table>`);
+            })
+        );
+        expect((await app.request('/t66y/901')).status).toBe(200);
+        expect((await app.request('/t66y/902')).status).toBe(503);
+    });
+
     it('converts wrapped Sendvid embeds to iframes', () => {
         const html = '<div class="tpc_content"><a href="https://2023.redircdn.com/?https://sendvid______com/embed/hgwxh2nz&amp;z">[點擊這里打開新視窗]</a></div>';
         const $ = load(parseContent(load(html)) ?? '');

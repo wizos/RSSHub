@@ -1,7 +1,6 @@
 import type { Route } from '@/types';
-import { parseDate } from '@/utils/time';
 
-import { apiGet, extractExcerpt, processImage } from './utils';
+import { apiGet, extractExcerpt, parseTimestamp, processImage } from './utils';
 
 export const route: Route = {
     path: '/feed',
@@ -39,9 +38,9 @@ async function handler() {
     const items = feedItems.map((item) => {
         const t = item.target || {};
         const type = t.type || '';
-        let title = '';
-        let description = '';
-        let link = '';
+        let title: string;
+        let description: string;
+        let link: string;
         const author = t.author?.name || '';
 
         switch (type) {
@@ -86,7 +85,7 @@ async function handler() {
         return {
             title,
             description,
-            pubDate: parseDate((item.created_time || t.created_time || 0) * 1000),
+            pubDate: parseTimestamp(item.created_time || t.created_time),
             link,
             guid: String(item.id),
             author,

@@ -1,5 +1,6 @@
 import { load } from 'cheerio';
 
+import { config } from '@/config';
 import type { DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
@@ -24,6 +25,8 @@ async function handler(ctx) {
 
     const response = await got({
         method: 'get',
+        timeout: config.requestTimeout,
+        retry: 0,
         url: currentUrl,
     });
 
@@ -51,6 +54,8 @@ async function handler(ctx) {
             cache.tryGet(item.link, async () => {
                 const detailResponse = await got({
                     method: 'get',
+                    timeout: config.requestTimeout,
+                    retry: 0,
                     url: item.link,
                 });
 

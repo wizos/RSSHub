@@ -40,9 +40,9 @@ const weibo2Utils = {
         return mblogs;
     },
 
-    async fetchContainerPage(containerid: string, page: number, cookies: string) {
+    fetchContainerPage(containerid: string, page: number, cookies: string) {
         const url = `https://m.weibo.cn/api/container/getIndex?containerid=${containerid}&page=${page}`;
-        const _r = await got({
+        return got({
             method: 'get',
             url,
             headers: {
@@ -51,16 +51,13 @@ const weibo2Utils = {
                 ...weibo2Utils.apiHeaders,
             },
         });
-        return _r.data;
     },
 
-    fetchUserTimeline(uid: string, page: number, cookies: string) {
-        return weibo2Utils.fetchContainerPage(CONTAINER_USER_TIMELINE(uid), page, cookies);
-    },
+    fetchUserTimeline: (uid: string, page: number, cookies: string) => weibo2Utils.fetchContainerPage(CONTAINER_USER_TIMELINE(uid), page, cookies),
 
-    async fetchUserProfile(uid: string, cookies: string) {
+    fetchUserProfile(uid: string, cookies: string) {
         const url = `https://m.weibo.cn/api/container/getIndex?type=uid&value=${uid}`;
-        const _r = await got({
+        return got({
             method: 'get',
             url,
             headers: {
@@ -69,7 +66,6 @@ const weibo2Utils = {
                 ...weibo2Utils.apiHeaders,
             },
         });
-        return _r.data;
     },
 };
 

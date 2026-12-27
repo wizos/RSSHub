@@ -5,9 +5,8 @@ import type { Route } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
 import { getRouteLimit } from '@/utils/route-limit';
-import { parseDate } from '@/utils/time';
 
-import { baseUrl, parseContent } from './utils';
+import { baseUrl, parseContent, parseTimestamp } from './utils';
 
 export const route: Route = {
     path: '/user/:username',
@@ -32,13 +31,13 @@ async function handler(ctx) {
         .map((element) => {
             const anchor = $(element);
             const row = anchor.closest('tr');
-            const timestamp = row.find('span[data-timestamp]').attr('data-timestamp')?.replace(/s$/, '');
+            const timestamp = row.find('span[data-timestamp]').attr('data-timestamp');
             return {
                 title: anchor.text(),
                 link: new URL(anchor.attr('href')!, baseUrl).href,
                 author: username,
                 category: row.find('td').eq(2).find('a').text(),
-                ...(timestamp && { pubDate: parseDate(timestamp, 'X') }),
+                pubDate: parseTimestamp(timestamp),
             };
         });
     const items = await pMap(

@@ -41,6 +41,10 @@ async function handler(ctx) {
 
     const $ = load(response.data);
 
+    if ($('a[href^="https://www.vava8.com"]').length && $('title').text().includes('页面中转')) {
+        throw new Error('6park has closed its forums. The new community does not provide the original channels.');
+    }
+
     let items = $('#d_list > ul > li, #thread_list li, .t_l .t_subject')
         .toArray()
         .slice(0, limit)
