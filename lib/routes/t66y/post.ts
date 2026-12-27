@@ -29,6 +29,7 @@ function parseItems(tid: string, $: CheerioAPI) {
 
 export const route: Route = {
     path: '/post/:tid',
+    radar: [{ source: ['t66y.com/read.php?tid=:tid', 't66y.com/htm_data/:board/:date/:tid.html'] }],
     categories: ['multimedia'],
     example: '/t66y/post/3286088',
     parameters: { tid: '帖子 id, 可在帖子 URL 中找到' },

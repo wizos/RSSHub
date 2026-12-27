@@ -75,7 +75,7 @@ async function handler(ctx) {
     });
 
     return {
-        title: `${profile.displayName} (@${profile.handle}) — Bluesky`,
+        title: `${profile.displayName}`,
         description: profile.description?.replaceAll('\n', ' '),
         link: `https://bsky.app/profile/${profile.handle}`,
         image: profile.avatar,

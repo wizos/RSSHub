@@ -4,6 +4,7 @@ import { apiGet, extractExcerpt, parseTimestamp, processImage } from './utils';
 
 export const route: Route = {
     path: '/feed',
+    radar: [{ source: ['www.zhihu.com/'] }],
     categories: ['social-media'],
     example: '/zhihu2/feed',
     parameters: {},

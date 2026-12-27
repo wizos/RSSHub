@@ -7,6 +7,7 @@ import { getFeed, getFeedGenerator, resolveHandle } from './utils';
 
 export const route: Route = {
     path: '/profile/:handle/feed/:space/:routeParams?',
+    radar: [{ source: ['bsky.app/profile/:handle/feed/:space'] }],
     categories: ['social-media'],
     view: ViewType.SocialMedia,
     example: '/bsky/profile/bsky.app/feed/hot-classic',

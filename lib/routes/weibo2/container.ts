@@ -10,6 +10,7 @@ import weibo2Utils from './utils';
 
 export const route: Route = {
     path: '/container/:containerid/:routeParams?',
+    radar: [{ source: ['m.weibo.cn/p/:containerid'] }],
     categories: ['social-media'],
     view: ViewType.SocialMedia,
     example: '/weibo2/container/1076031803822891',

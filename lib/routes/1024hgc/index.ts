@@ -7,6 +7,7 @@ import { parseDate } from '@/utils/time';
 
 export const route: Route = {
     path: '/:fid/:type?',
+    radar: [{ source: ['9k1024.com/pw/thread.php?fid=:fid'] }],
     name: '板块',
     maintainers: ['wizos'],
     handler,

@@ -7,6 +7,7 @@ import { parseDate } from '@/utils/time';
 
 export const route: Route = {
     path: '/:id?',
+    radar: [{ source: ['hjd2048.com/2048/thread.php?fid=:id', 'hjd2048.com/2048/thread.php?fid-:id.html', 'hjd2048.com/thread.php?fid-:id.html'] }],
     categories: ['multimedia'],
     example: '/2048/2',
     parameters: { id: '板块 ID, 见下表，默认为最新合集，即 `3`，亦可在 URL 中找到, 例如, `thread.php?fid-3.html`中, 板块 ID 为`3`' },

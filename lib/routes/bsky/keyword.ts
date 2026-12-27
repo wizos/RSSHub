@@ -6,6 +6,7 @@ import { renderPost } from './templates/post';
 
 export const route: Route = {
     path: '/keyword/:keyword',
+    radar: [{ source: ['bsky.app/search?q=:keyword'] }],
     categories: ['social-media'],
     example: '/bsky/keyword/hello',
     parameters: { keyword: 'N' },

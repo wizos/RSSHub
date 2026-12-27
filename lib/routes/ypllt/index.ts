@@ -7,6 +7,7 @@ import got from '@/utils/got';
 
 export const route: Route = {
     path: '/:fid/:tid?',
+    radar: [{ source: ['thlbbs.cc/forum-:fid-:page.htm'] }],
     name: '板块',
     maintainers: ['wizos'],
     handler,

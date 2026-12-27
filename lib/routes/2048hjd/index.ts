@@ -5,6 +5,7 @@ import { getRouteLimit } from '@/utils/route-limit';
 
 export const route: Route = {
     path: '/:fid/:type?',
+    radar: [{ source: ['hjd2048.com/2048/thread.php?fid=:fid', 'hjd2048.com/2048/thread.php?fid-:fid.html'] }],
     categories: ['bbs'],
     example: '/2048hjd/135',
     parameters: { fid: '板块数字 ID', type: '可选的订阅标题标签' },

@@ -111,7 +111,7 @@ export const route: Route = {
     radar: [
         {
             source: ['www.sex8.cc/forum.php?mod=forumdisplay&fid=:fid', 'www.sex8.cc/'],
-            target: '/:fid?',
+            target: '/forum/:fid?',
         },
     ],
     features: {

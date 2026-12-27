@@ -10,6 +10,7 @@ import { baseUrl, parseContent, parseTimestamp } from './utils';
 
 export const route: Route = {
     path: '/:id/:type?/:search?',
+    radar: [{ source: ['t66y.com/thread0806.php?fid=:id'] }, { source: ['www.t66y.com/thread0806.php?fid=:id'] }],
     categories: ['multimedia'],
     example: '/t66y/20/2',
     parameters: { id: '分区 id, 可在分区页 URL 中找到', type: '类型 id, 可在分区类型过滤后的 URL 中找到', search: '主题类型筛选，可在分区主题类型筛选后的 URL 中找到，默认为 `today`' },

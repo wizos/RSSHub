@@ -10,6 +10,7 @@ import weibo2Utils from './utils';
 
 export const route: Route = {
     path: '/keyword/:keyword/:routeParams?',
+    radar: [{ source: ['s.weibo.com/weibo?q=:keyword'] }],
     categories: ['social-media'],
     view: ViewType.SocialMedia,
     example: '/weibo2/keyword/RSSHub',

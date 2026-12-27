@@ -3,6 +3,7 @@ import got from '@/utils/got';
 
 export const route: Route = {
     path: '/today',
+    radar: [{ source: ['xinquji.com/'] }],
     name: '今日最佳',
     maintainers: ['wizos'],
     handler,

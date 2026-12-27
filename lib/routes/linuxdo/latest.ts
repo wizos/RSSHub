@@ -7,6 +7,7 @@ const source = 'https://linux.do/latest.rss';
 
 export const route: Route = {
     path: '/latest',
+    radar: [{ source: ['linux.do/', 'linux.do/latest'] }],
     categories: ['bbs'],
     example: '/linuxdo/latest',
     features: { requireConfig: false, requirePuppeteer: false, antiCrawler: true, supportBT: false, supportPodcast: false, supportScihub: false },
