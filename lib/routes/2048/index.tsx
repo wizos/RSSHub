@@ -59,10 +59,13 @@ export const route: Route = {
 | 57       | 136      |`,
 };
 
-async function handler(ctx) {
+function handler(ctx) {
     const id = ctx.req.param('id') ?? '3';
 
-    const rootUrl = 'https://hjd2048.com';
+    return getForum(id);
+}
+
+async function getMirror(id: string) {
     // 获取地址发布页指向的 URL
     const domainInfo = await cache.tryGet('2048:domainInfo:fby.tfzqs88.com', async () => {
         const response = await ofetch('https://fby.tfzqs88.com');
@@ -100,34 +103,66 @@ async function handler(ctx) {
         },
     });
 
-    const $ = load(response._data);
-    const currentHost = `https://${new URL(response.url).host}`; // redirected host
+    return { $: load(response._data ?? ''), currentUrl: response.url, isDirect: false, safeid: redirected.safeid };
+}
 
+async function getDirect(id: string) {
+    const response = await ofetch.raw<string, 'text'>(`https://hjd2048.com/2048/thread.php?fid=${id}&page=1`, { responseType: 'text', retry: 0, timeout: 5000 });
+    const $ = load(response._data ?? '');
+    if (!$('.tr3.t_one a.subject[href]').length) {
+        throw new Error('No forum topics found on hjd2048.com.');
+    }
+    return { $, currentUrl: response.url, isDirect: true, safeid: undefined };
+}
+
+async function getBoard(id: string, preferDirect: boolean) {
+    if (preferDirect) {
+        try {
+            return await getDirect(id);
+        } catch {
+            return getMirror(id);
+        }
+    }
+    return getMirror(id);
+}
+
+export async function getForum(id: string, direct?: { label?: string; limit: number }) {
+    const { $, currentUrl, isDirect, safeid } = await getBoard(id, !!direct);
+    const origin = new URL(currentUrl).origin;
     $('#shortcut').remove();
-    $('tr[onmouseover="this.className=\'tr3 t_two\'"]').remove();
-
-    const list = $('#ajaxtable tbody .tr2')
-        .last()
-        .nextAll('.tr3')
+    if (!isDirect) {
+        $('tr[onmouseover="this.className=\'tr3 t_two\'"]').remove();
+    }
+    const rows = isDirect ? $('.tr3.t_one') : $('#ajaxtable tbody .tr2').last().nextAll('.tr3');
+    const list = rows
+        .not(':has(img[title="置顶帖标志"])')
         .toArray()
-        .map((item): DataItem & { link: string; guid: string } => {
-            const $item = $(item).find('a.subject');
-
-            return {
-                title: $item.text(),
-                link: `${currentHost}/${$item.attr('href')}`,
-                guid: `${rootUrl}/2048/${$item.attr('href')}`,
-            };
+        .flatMap((row): Array<DataItem & { link: string; guid: string }> => {
+            const subject = $(row).find('a.subject').first();
+            const href = subject.attr('href');
+            if (!href || !URL.canParse(href, currentUrl)) {
+                return [];
+            }
+            const url = new URL(href, currentUrl);
+            if (url.origin !== origin) {
+                return [];
+            }
+            return [
+                {
+                    title: subject.text(),
+                    link: url.href,
+                    author: $(row).find('a.bl').first().text(),
+                    guid: `https://hjd2048.com/2048/${url.pathname.replace(/^\/(?:2048\/)?/, '')}${url.search}`,
+                },
+            ];
         })
-        .filter((item) => !item.link.includes('undefined'));
+        .slice(0, direct?.limit);
 
     const items = await Promise.all(
         list.map((item) =>
-            cache.tryGet(item.guid, async () => {
+            cache.tryGet(item.link, async () => {
                 const detailResponse = await ofetch(item.link, {
-                    headers: {
-                        cookie: `_safe=${redirected.safeid}`,
-                    },
+                    headers: safeid ? { cookie: `_safe=${safeid}` } : {},
                 });
 
                 const content = load(detailResponse);
@@ -171,10 +206,13 @@ async function handler(ctx) {
                     content(el).replaceWith($el.html() || '');
                 });
 
-                item.author = content('.fl.black').text();
-                item.pubDate = parseDate(content('span.fl.gray').attr('title')!, 8);
+                item.author = content('.fl.black').first().text() || item.author;
+                const date = content('.tiptop.cc > .fl.gray, span.fl.gray').first().attr('title');
+                if (date) {
+                    item.pubDate = parseDate(date, 8);
+                }
 
-                const readTpc = content('#read_tpc').first();
+                const readTpc = content('#read_tpc, .tpc_content').first();
                 const copyLink = content('#copytext')?.first()?.text();
                 const readTpcHtml = readTpc.html() ?? '';
                 const magnetText = readTpc.find('.magnet-text').first().text().trim();
@@ -217,7 +255,7 @@ async function handler(ctx) {
     );
 
     return {
-        title: `${$('#main #breadCrumb a').last().text()} - 2048核基地`,
+        title: direct ? `人人为我论坛 - ${direct.label || $('#breadCrumb a').last().text() || id}` : `${$('#main #breadCrumb a').last().text()} - 2048核基地`,
         link: currentUrl,
         item: items,
     };

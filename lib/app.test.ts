@@ -304,3 +304,36 @@ describe('routes', () => {
         );
     }
 });
+
+describe('forum sources', () => {
+    it('reads wrapped RSS when LINUX DO returns a challenge', async () => {
+        server.use(
+            http.get('https://linux.do/latest.rss', () => HttpResponse.html('<html>Challenge</html>')),
+            http.get('https://markdown.new/https://linux.do/latest.rss', () =>
+                HttpResponse.text(
+                    'Title: Converted Content\n\nMarkdown Content:\n```\n<rss version="2.0"><channel><title>LINUX DO</title><item><title>Topic</title><link>https://linux.do/t/1</link><description>Body</description></item></channel></rss>\n```'
+                )
+            )
+        );
+        const response = await app.request('/linuxdo/latest');
+        expect(response.status).toBe(200);
+        expect((await new Parser().parseString(await response.text())).items[0].title).toBe('Topic');
+    });
+
+    it('resolves relative forum threads under /2048/ and skips pinned topics', async () => {
+        server.use(
+            http.get('https://hjd2048.com/2048/thread.php', () =>
+                HttpResponse.html(
+                    '<table><tr class="tr3 t_one"><td><img title="置顶帖标志"><a class="subject" href="pin.php">Pinned</a></td></tr><tr class="tr3 t_one"><td><a class="subject" href="read.php?tid=42">Topic</a></td></tr></table>'
+                )
+            ),
+            http.get('https://hjd2048.com/2048/read.php', () => HttpResponse.html('<div class="tpc_content">Forum body</div>'))
+        );
+        const response = await app.request('/2048hjd/135');
+        expect(response.status).toBe(200);
+        const feed = await new Parser().parseString(await response.text());
+        expect(feed.items).toHaveLength(1);
+        expect(feed.items[0].link).toBe('https://hjd2048.com/2048/read.php?tid=42');
+        expect(feed.items[0].content).toContain('Forum body');
+    });
+});

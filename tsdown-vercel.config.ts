@@ -11,7 +11,7 @@ export default defineConfig({
     // copy: [{ from: 'lib/assets', to: 'dist' }],
     deps: {
         // Keep htmlparser2 paired with its compatible entities decoder.
-        alwaysBundle: ['sanitize-html', /^entities\//],
+        alwaysBundle: ['sanitize-html', 'rss-parser', /^entities(?:\/|$)/],
         onlyBundle: false,
     },
 });
