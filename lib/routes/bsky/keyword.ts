@@ -31,7 +31,7 @@ async function handler(ctx) {
     const items = data.posts.map((post) => ({
         title: post.record.text,
         link: `https://bsky.app/profile/${post.author.handle}/post/${post.uri.split('/').pop()}`,
-        description: renderPost({ text: post.record.text, embed: post.embed }),
+        description: renderPost(post),
         pubDate: parseDate(post.record.createdAt),
         author: [
             {

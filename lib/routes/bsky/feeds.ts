@@ -37,12 +37,9 @@ async function handler(ctx) {
     const profile = await getFeedGenerator(uri);
     const feeds = await getFeed(uri);
 
-    const items = feeds.feed.map(({ post }) => ({
+    const items = feeds.feed.map(({ post, reply }) => ({
         title: post.record.text,
-        description: renderPost({
-            text: post.record.text,
-            embed: post.embed,
-        }),
+        description: renderPost(post, reply),
         author: post.author.displayName,
         pubDate: parseDate(post.record.createdAt),
         link: `https://bsky.app/profile/${post.author.handle}/post/${post.uri.split('app.bsky.feed.post/', 2)[1]}`,
