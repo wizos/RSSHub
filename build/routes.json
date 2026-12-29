@@ -22219,7 +22219,7 @@
         "example": "/bsky/profile/bsky.app",
         "parameters": {
           "handle": "User handle, can be found in URL",
-          "routeParams": "Filter parameter, Use filter to customize content types"
+          "routeParams": "Content filter and optional repost identity mode"
         },
         "features": {
           "requireConfig": false,
@@ -22240,7 +22240,7 @@
         "maintainers": [
           "TonyRL"
         ],
-        "description": "| Filter Value             | Description                                          |\n| ------------------------ | ---------------------------------------------------- |\n| posts_with_replies       | Includes Posts, Replies, and Reposts                 |\n| posts_no_replies         | Includes Posts and Reposts, without Replies          |\n| posts_with_media         | Shows only Posts containing media                    |\n| posts_and_author_threads | Shows Posts and Threads, without Replies and Reposts |\n\nDefault value for filter is `posts_and_author_threads` if not specified.\n\nExample:\n\n- `/bsky/profile/bsky.app/filter=posts_with_replies`",
+        "description": "| Filter Value             | Description                                 |\n| ------------------------ | ------------------------------------------- |\n| posts_with_replies       | Includes Posts, Replies, and Reposts        |\n| posts_no_replies         | Includes Posts and Reposts, without Replies |\n| posts_with_media         | Shows only Posts containing media           |\n| posts_and_author_threads | Posts, reposts and author threads           |\n\nDefault value for filter is `posts_and_author_threads` if not specified.\n\nReposts keep the original post URL as GUID by default. Set `repostGuid=uri` for a new subscription to identify each repost separately. Changing this on an existing feed may mark old reposts unread. Combine options with `&`.\n\nExample:\n\n- `/bsky/profile/bsky.app/filter=posts_with_replies`",
         "location": "posts.ts",
         "module": "() => import('@/routes/bsky/posts.ts')"
       }
