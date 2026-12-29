@@ -14,7 +14,7 @@ export const route: Route = {
     example: '/bsky/profile/bsky.app',
     parameters: {
         handle: 'User handle, can be found in URL',
-        routeParams: 'Content filter and optional repost identity mode',
+        routeParams: 'Content filter',
     },
     features: {
         requireConfig: false,
@@ -41,7 +41,7 @@ export const route: Route = {
 
 Default value for filter is \`posts_and_author_threads\` if not specified.
 
-Reposts keep the original post URL as GUID by default. Set \`repostGuid=uri\` for a new subscription to identify each repost separately. Changing this on an existing feed may mark old reposts unread. Combine options with \`&\`.
+Reposts use the repost URI as their GUID and link to the original post.
 
 Example:
 
@@ -67,7 +67,7 @@ async function handler(ctx) {
             author: author.displayName?.trim() || author.handle,
             pubDate: parseDate(repost?.indexedAt ?? post.record.createdAt),
             link,
-            guid: routeParams.repostGuid === 'uri' ? repost?.uri : undefined,
+            guid: repost?.uri,
             upvotes: post.likeCount,
             comments: post.replyCount,
         };
