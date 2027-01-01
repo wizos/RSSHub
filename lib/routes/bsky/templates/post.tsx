@@ -4,8 +4,10 @@ import { parseDate } from '@/utils/time';
 
 type Feature = { $type: string; uri?: string; did?: string; tag?: string };
 type Facet = { index: { byteStart: number; byteEnd: number }; features: Feature[] };
-type RecordBody = { text?: string; createdAt?: string; facets?: Facet[] };
-type Author = { handle: string; displayName?: string };
+type MediaBlob = { ref?: { $link?: string }; mimeType?: string };
+type RecordMedia = { images?: Array<{ image: MediaBlob }>; video?: MediaBlob };
+type RecordBody = { text?: string; createdAt?: string; facets?: Facet[]; embed?: RecordMedia & { media?: RecordMedia } };
+type Author = { did?: string; handle: string; displayName?: string };
 type Post = { uri: string; author: Author; record: RecordBody; embed?: Embed };
 type Missing = { uri: string; $type: string };
 type Reply = { root?: Post | Missing; parent?: Post | Missing };
@@ -20,8 +22,13 @@ type Embed = {
     media?: Embed;
 };
 
+function normalizeDid(text: string) {
+    // Keep query strings and unrelated URLs intact, including signed media links.
+    return text.replaceAll(/\bhttps?:\/\/(?:bsky\.app\/profile|video\.bsky\.app\/watch|cdn\.bsky\.app\/img\/[\w-]+\/plain)\/did(?:%3a|:)[a-z0-9]+(?:%3a|:)/gi, (prefix) => prefix.replaceAll(/%3a/gi, ':'));
+}
+
 function webUrl(url?: string) {
-    return url && /^https?:\/\//i.test(url) && URL.canParse(url) ? url : undefined;
+    return url && /^https?:\/\//i.test(url) && URL.canParse(url) ? normalizeDid(url) : undefined;
 }
 
 function facetLink(feature: Feature) {
@@ -29,7 +36,7 @@ function facetLink(feature: Feature) {
         case 'app.bsky.richtext.facet#link':
             return webUrl(feature.uri);
         case 'app.bsky.richtext.facet#mention':
-            return feature.did && `https://bsky.app/profile/${encodeURIComponent(feature.did)}`;
+            return feature.did && `https://bsky.app/profile/${encodeURIComponent(feature.did).replaceAll('%3A', ':')}`;
         case 'app.bsky.richtext.facet#tag':
             return feature.tag && `https://bsky.app/hashtag/${encodeURIComponent(feature.tag)}`;
         default:
@@ -41,7 +48,7 @@ function lines(text: string) {
     return text.split('\n').map((line, i) => (
         <>
             {i > 0 && <br />}
-            {line}
+            {normalizeDid(line)}
         </>
     ));
 }
@@ -70,33 +77,48 @@ function richText({ text = '', facets }: RecordBody) {
     return [...parts, ...lines(bytes.toString('utf8', cursor))];
 }
 
-function media(embed: Embed) {
+function blobUrl(did?: string, blob?: MediaBlob) {
+    const cid = blob?.ref?.$link;
+    if (!did?.startsWith('did:') || !cid) {
+        return;
+    }
+    return `https://bsky.social/xrpc/com.atproto.sync.getBlob?did=${encodeURIComponent(did).replaceAll('%3A', ':')}&cid=${encodeURIComponent(cid)}`;
+}
+
+function media(embed: Embed, body: RecordBody, did?: string) {
+    // The record owns the original blobs; the view provides CDN fallbacks.
+    const original = body.embed?.media ?? body.embed;
     switch (embed.$type) {
         case 'app.bsky.embed.recordWithMedia#view':
-            return embed.media && media(embed.media);
+            return embed.media && media(embed.media, body, did);
         case 'app.bsky.embed.images#view':
-            return embed.images?.map((image) => (
+            return embed.images?.map((image, index) => (
                 <span>
-                    <img src={webUrl(image.fullsize)} alt={image.alt ?? ''} />
+                    <img src={blobUrl(did, original?.images?.[index]?.image) ?? webUrl(image.fullsize)} alt={image.alt ?? ''} />
                     <br />
                 </span>
             ));
-        case 'app.bsky.embed.video#view':
+        case 'app.bsky.embed.video#view': {
+            const video = original?.video;
+            const src = blobUrl(did, video);
+            const playlist = webUrl(embed.playlist);
             return (
                 <video controls poster={webUrl(embed.thumbnail)} style="max-width: 100%; height: auto;" preload="metadata">
-                    <source src={webUrl(embed.playlist)} type="application/x-mpegURL" />
+                    {src && <source src={src} type={video?.mimeType} />}
+                    {playlist && <source src={playlist} type="application/x-mpegURL" />}
                     Your browser does not support HTML5 video playback.
                 </video>
             );
+        }
         case 'app.bsky.embed.external#view': {
             const card = embed.external;
             return (
                 card && (
                     <a href={webUrl(card.uri)}>
-                        {webUrl(card.thumb) && <img src={card.thumb} alt="" />}
-                        <b>{card.title || card.uri}</b>
+                        {webUrl(card.thumb) && <img src={webUrl(card.thumb)} alt="" />}
+                        <b>{normalizeDid(card.title || card.uri)}</b>
                         <br />
-                        {card.description}
+                        {card.description && normalizeDid(card.description)}
                     </a>
                 )
             );
@@ -159,7 +181,7 @@ function contextBlock(item: ReturnType<typeof relatedPosts>[number]) {
             {body ? (
                 <>
                     <p>{richText(body)}</p>
-                    {embeds.map((value) => media(value))}
+                    {embeds.map((value) => media(value, body, author?.did))}
                 </>
             ) : unavailable?.includes('Blocked') ? (
                 '该帖子已被屏蔽。'
@@ -176,7 +198,7 @@ export function renderPost(post: Post, reply?: Reply, repost = false) {
             {!repost && (
                 <>
                     {post.record.text && <p>{richText(post.record)}</p>}
-                    {post.embed && media(post.embed)}
+                    {post.embed && media(post.embed, post.record, post.author.did)}
                 </>
             )}
             {relatedPosts(post, reply, repost).map((value) => contextBlock(value))}
